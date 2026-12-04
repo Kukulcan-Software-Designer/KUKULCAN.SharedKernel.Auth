@@ -13,6 +13,10 @@
     <File Path="Documentation\TESTING.md" />
     <File Path="Documentation\MIGRATIONS.md" />
   </Folder>
+  <Folder Name="/Documentation/Functional/">
+    <File Path="Documentation\Functional\Diseno_Funcional_KUKULCAN_SharedKernel_Auth.docx" />
+    <File Path="Documentation\Functional\Functional_Design_KUKULCAN_SharedKernel_Auth.docx" />
+  </Folder>
   <Folder Name="/Documentation/Scripts/">
     <File Path="Documentation\Scripts\configure-database-linux.sh" />
     <File Path="Documentation\Scripts\configure-database-macos.sh" />
