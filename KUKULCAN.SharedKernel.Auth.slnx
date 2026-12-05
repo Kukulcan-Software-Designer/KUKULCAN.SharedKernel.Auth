@@ -16,6 +16,7 @@
   <Folder Name="/Documentation/Functional/">
     <File Path="Documentation\Functional\Diseno_Funcional_KUKULCAN_SharedKernel_Auth.docx" />
     <File Path="Documentation\Functional\Functional_Design_KUKULCAN_SharedKernel_Auth.docx" />
+    <File Path="Documentation\Functional\Phase1_Technical_Audit_Closure.md" />
   </Folder>
   <Folder Name="/Documentation/Scripts/">
     <File Path="Documentation\Scripts\configure-database-linux.sh" />
