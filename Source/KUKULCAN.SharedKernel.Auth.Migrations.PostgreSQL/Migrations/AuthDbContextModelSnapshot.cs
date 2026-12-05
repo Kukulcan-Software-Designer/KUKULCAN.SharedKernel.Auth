@@ -17,12 +17,104 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasDefaultSchema("Auth")
+                .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            modelBuilder.HasDefaultSchema("Auth");
-
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", b =>
+                {
+                    b.Property<Guid>("ActorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ActorId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AuthActors_UserId")
+                        .HasFilter("\"UserId\" IS NOT NULL");
+
+                    b.ToTable("Actors", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRoleEntity", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("RoleId");
+
+                    b.HasIndex("ModuleId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("BusinessRoles", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRolePermissionEntity", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PermissionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId", "ModuleId");
+
+                    b.HasIndex("RoleId", "ModuleId");
+
+                    b.ToTable("BusinessRolePermissions", "Auth");
+                });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
                 {
@@ -41,7 +133,126 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("FederatedIdentities");
+                    b.ToTable("FederatedIdentities", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", b =>
+                {
+                    b.Property<Guid>("ModuleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("ModuleId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Modules", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
+                {
+                    b.Property<Guid>("PermissionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("PermissionId");
+
+                    b.HasIndex("ModuleId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("Permissions", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthRoleAssignmentEntity", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AssignedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AssignedByActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssignmentReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RevokedByActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("AssignedByActorId");
+
+                    b.HasIndex("RevokedByActorId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("UserId", "TenantId", "RoleId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AuthRoleAssignments_NonRevoked")
+                        .HasFilter("\"RevokedAtUtc\" IS NULL");
+
+                    b.ToTable("RoleAssignments", "Auth");
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthTenantMembershipEntity", b =>
@@ -54,7 +265,7 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
 
                     b.HasKey("UserId", "TenantId");
 
-                    b.ToTable("TenantMemberships");
+                    b.ToTable("TenantMemberships", "Auth");
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", b =>
@@ -77,7 +288,49 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", "Auth");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", "User")
+                        .WithOne("Actor")
+                        .HasForeignKey("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRoleEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", "Module")
+                        .WithMany("Roles")
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRolePermissionEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", "Permission")
+                        .WithMany("Roles")
+                        .HasForeignKey("PermissionId", "ModuleId")
+                        .HasPrincipalKey("PermissionId", "ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRoleEntity", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleId", "ModuleId")
+                        .HasPrincipalKey("RoleId", "ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
@@ -91,6 +344,51 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", "Module")
+                        .WithMany("Permissions")
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Module");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthRoleAssignmentEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", "AssignedByActor")
+                        .WithMany("AssignedRoleAssignments")
+                        .HasForeignKey("AssignedByActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", "RevokedByActor")
+                        .WithMany("RevokedRoleAssignments")
+                        .HasForeignKey("RevokedByActorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRoleEntity", "Role")
+                        .WithMany("Assignments")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthTenantMembershipEntity", "TenantMembership")
+                        .WithMany()
+                        .HasForeignKey("UserId", "TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssignedByActor");
+
+                    b.Navigation("RevokedByActor");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("TenantMembership");
+                });
+
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthTenantMembershipEntity", b =>
                 {
                     b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", "User")
@@ -102,8 +400,36 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthActorEntity", b =>
+                {
+                    b.Navigation("AssignedRoleAssignments");
+
+                    b.Navigation("RevokedRoleAssignments");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthBusinessRoleEntity", b =>
+                {
+                    b.Navigation("Assignments");
+
+                    b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", b =>
+                {
+                    b.Navigation("Permissions");
+
+                    b.Navigation("Roles");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
+                {
+                    b.Navigation("Roles");
+                });
+
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", b =>
                 {
+                    b.Navigation("Actor");
+
                     b.Navigation("FederatedIdentities");
 
                     b.Navigation("TenantMemberships");

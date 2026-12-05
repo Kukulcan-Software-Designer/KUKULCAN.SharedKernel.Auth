@@ -27,6 +27,14 @@ public sealed class AuthMigrationsIntegrationTests
             new Mock<IClock>(MockBehavior.Strict).Object,
             new Mock<IDomainEventDispatcher>(MockBehavior.Strict).Object);
 
+        await context.Database.ExecuteSqlRawAsync("DROP TRIGGER IF EXISTS TR_RoleAssignments_ProtectUpdate");
+        await context.Database.ExecuteSqlRawAsync("DROP TRIGGER IF EXISTS TR_RoleAssignments_ProtectDelete");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS BusinessRolePermissions");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS RoleAssignments");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Permissions");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS BusinessRoles");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Actors");
+        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Modules");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS FederatedIdentities");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS TenantMemberships");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Users");
@@ -39,6 +47,15 @@ public sealed class AuthMigrationsIntegrationTests
         Assert.That(await context.Users.AnyAsync(), Is.False);
         Assert.That(await context.TenantMemberships.AnyAsync(), Is.False);
         Assert.That(await context.FederatedIdentities.AnyAsync(), Is.False);
+        Assert.That(await context.Modules.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.Modules.Select(module => module.Code).SingleAsync(), Is.EqualTo("AUTH"));
+        Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(6));
+        Assert.That(await context.BusinessRoles.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.BusinessRoles.Select(role => role.Code).SingleAsync(), Is.EqualTo("AUTH.ADMIN"));
+        Assert.That(await context.BusinessRolePermissions.CountAsync(), Is.EqualTo(6));
+        Assert.That(await context.RoleAssignments.AnyAsync(), Is.False);
+        Assert.That(await context.Actors.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.Actors.Select(actor => actor.Code).SingleAsync(), Is.EqualTo("AUTH.SYSTEM"));
     }
 
     private sealed class TestTenantContext(Guid tenantId) : ITenantContext

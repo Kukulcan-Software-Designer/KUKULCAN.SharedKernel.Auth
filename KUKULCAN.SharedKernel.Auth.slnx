@@ -5,6 +5,7 @@
     <File Path="Documentation\AUDITING.md" />
     <File Path="Documentation\CONFIGURATION.md" />
     <File Path="Documentation\COVERAGE.md" />
+    <File Path="Documentation\DATABASE_COMPATIBILITY.md" />
     <File Path="Documentation\DOMAIN_EVENTS.md" />
     <File Path="Documentation\IMMUTABILITY.md" />
     <File Path="Documentation\PERSISTENCE_PIPELINE.md" />
@@ -17,6 +18,7 @@
     <File Path="Documentation\Functional\Diseno_Funcional_KUKULCAN_SharedKernel_Auth.docx" />
     <File Path="Documentation\Functional\Functional_Design_KUKULCAN_SharedKernel_Auth.docx" />
     <File Path="Documentation\Functional\Phase1_Technical_Audit_Closure.md" />
+    <File Path="Documentation\Functional\RBAC_Relational_Design_and_TDD_Matrix.md" />
   </Folder>
   <Folder Name="/Documentation/Scripts/">
     <File Path="Documentation\Scripts\configure-database-linux.sh" />
