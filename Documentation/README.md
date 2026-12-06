@@ -10,6 +10,7 @@ This directory contains the technical documentation for the authentication libra
 ## Authentication and Persistence
 
 - [CONFIGURATION.md](CONFIGURATION.md) — authentication and provider configuration boundaries.
+- [DATABASE_COMPATIBILITY.md](DATABASE_COMPATIBILITY.md) — supported database engine baselines, tested versions, EF Core providers, migration privileges, MySQL DEFINER/binary logging, deployment, rollback and consumer responsibilities.
 - [PERSISTENCE_PIPELINE.md](PERSISTENCE_PIPELINE.md) — authentication-specific persistence processing and integration with the shared database pipeline.
 - [MIGRATIONS.md](MIGRATIONS.md) — EF Core migration architecture, provider-specific migration projects, schema strategy, generation, validation and deployment.
 - [TENANCY.md](TENANCY.md) — tenant membership, active-tenant access and tenant isolation.

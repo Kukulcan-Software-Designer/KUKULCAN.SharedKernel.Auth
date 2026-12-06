@@ -38,6 +38,15 @@ public sealed class AuthMigrationsIntegrationTests
         Assert.That(await context.Users.AnyAsync(), Is.False);
         Assert.That(await context.TenantMemberships.AnyAsync(), Is.False);
         Assert.That(await context.FederatedIdentities.AnyAsync(), Is.False);
+        Assert.That(await context.Modules.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.Modules.Select(module => module.Code).SingleAsync(), Is.EqualTo("AUTH"));
+        Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(6));
+        Assert.That(await context.BusinessRoles.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.BusinessRoles.Select(role => role.Code).SingleAsync(), Is.EqualTo("AUTH.ADMIN"));
+        Assert.That(await context.BusinessRolePermissions.CountAsync(), Is.EqualTo(6));
+        Assert.That(await context.RoleAssignments.AnyAsync(), Is.False);
+        Assert.That(await context.Actors.CountAsync(), Is.EqualTo(1));
+        Assert.That(await context.Actors.Select(actor => actor.Code).SingleAsync(), Is.EqualTo("AUTH.SYSTEM"));
     }
 
     [Test]
@@ -66,12 +75,12 @@ public sealed class AuthMigrationsIntegrationTests
             SELECT COUNT(*)
             FROM INFORMATION_SCHEMA.TABLES
             WHERE TABLE_SCHEMA = 'Auth'
-              AND TABLE_NAME IN ('Users', 'TenantMemberships', 'FederatedIdentities');
+              AND TABLE_NAME IN ('Users', 'TenantMemberships', 'FederatedIdentities', 'Actors', 'Modules', 'Permissions', 'BusinessRoles', 'BusinessRolePermissions', 'RoleAssignments');
             """;
 
         var count = Convert.ToInt32(await command.ExecuteScalarAsync());
 
-        Assert.That(count, Is.EqualTo(3));
+        Assert.That(count, Is.EqualTo(9));
     }
 
     private static string CreateUniqueDatabaseConnectionString(string connectionString)

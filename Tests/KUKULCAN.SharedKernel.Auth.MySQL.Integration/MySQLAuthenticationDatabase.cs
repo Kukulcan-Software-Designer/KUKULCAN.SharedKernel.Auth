@@ -15,6 +15,7 @@ public sealed class MySQLAuthenticationDatabase
     public async Task StartAsync()
     {
         _container = new MySqlBuilder("mysql:8.4")
+            .WithCommand("--log-bin-trust-function-creators=1")
             .WithDatabase("kukulcan_auth")
             .WithUsername("kukulcan")
             .WithPassword("Kukulcan1!")

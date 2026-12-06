@@ -6,7 +6,7 @@ public sealed class AuthUserEntity
     /// <summary>Gets or sets the stable user identifier.</summary>
     public Guid UserId { get; set; }
 
-    /// <summary>Gets or sets the canonical email address used as the local login identifier.</summary>
+    /// <summary>Gets or sets the canonical email address used for local login.</summary>
     public string Email { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the password hash.</summary>
@@ -17,4 +17,7 @@ public sealed class AuthUserEntity
 
     /// <summary>Gets or sets the user's federated identities.</summary>
     public ICollection<AuthFederatedIdentityEntity> FederatedIdentities { get; set; } = [];
+
+    /// <summary>Gets or sets the audit actor associated with this user.</summary>
+    public AuthActorEntity? Actor { get; set; }
 }
