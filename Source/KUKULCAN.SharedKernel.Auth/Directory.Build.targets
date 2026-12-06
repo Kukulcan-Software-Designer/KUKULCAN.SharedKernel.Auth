@@ -14,13 +14,30 @@
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
         <PackageReleaseNotes>
-            Compared with version 1.1.5, this release explicitly references Microsoft.EntityFrameworkCore.Relational using the same 10.* version range as the other Entity Framework Core dependencies. This aligns dependency resolution and helps prevent conflicting Relational assembly versions during builds. The package, assembly, and file versions are advanced to 1.1.6. No authentication API changes are introduced in this release.
+            Version 1.1.7 introduces tenant-scoped Role-Based Access Control (RBAC) capabilities.
+
+            Key changes:
+            - Added role and permission management with tenant-scoped role assignments.
+            - Implemented logical revocation of role assignments while preserving assignment history.
+            - Ensured that new role grants create independent assignment records with unique identifiers.
+            - Added database-backed authorization capabilities.
+            - Introduced RBAC catalog and management services.
+            - Added database migrations and persistence support for PostgreSQL, Microsoft SQL Server, and MySQL.
+            - Expanded automated test coverage for RBAC, authorization, persistence, and migration scenarios.
+            - Updated technical documentation and usage guidance.
+
+            This release extends the authentication and authorization capabilities of KUKULCAN.SharedKernel.Auth while maintaining compatibility with the existing authentication functionality.
         </PackageReleaseNotes>
         <RepositoryUrl>https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Auth</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <Description>
-            Provides authentication and authorization components for the KUKULCAN architecture, including local authentication, federated credential validation, multi-tenant identity management, user and tenant membership handling, and authentication infrastructure.
-            Designed to provide consistent, reusable, and secure authentication capabilities across KUKULCAN applications and services.
+            KUKULCAN.SharedKernel.Auth provides authentication and authorization services for .NET applications.
+
+            Version 1.1.7 extends the package with tenant-scoped Role-Based Access Control (RBAC), including role and permission management, user-role assignments, database-backed authorization, and historical tracking of assignment revocations.
+
+            The package supports persistent RBAC data across PostgreSQL, Microsoft SQL Server, and MySQL, with database migrations and services for managing roles, permissions, and assignments.
+
+            Designed to integrate with the KUKULCAN.SharedKernel ecosystem, it provides a reusable foundation for secure, multi-tenant applications built on .NET.
         </Description>
     </PropertyGroup>
 
