@@ -10,6 +10,24 @@ public sealed class AuthRoleAssignmentServiceContractTests
     private const string Namespace = "KUKULCAN.SharedKernel.Auth.Authorization";
 
     [Test]
+    public void RoleAssignmentService_ExposesTenantScopedAssignmentHistoryReadOperation()
+    {
+        var assembly = Assembly.Load("KUKULCAN.SharedKernel.Auth");
+        var serviceInterface = assembly.GetType($"{Namespace}.IAuthRoleAssignmentService");
+        var entryType = assembly.GetType($"{Namespace}.AuthRoleAssignmentEntry");
+
+        serviceInterface.Should().NotBeNull();
+        entryType.Should().NotBeNull();
+
+        var read = serviceInterface!.GetMethod("GetAssignmentsAsync");
+
+        read.Should().NotBeNull();
+        read!.ReturnType.Should().Be(typeof(Task<>).MakeGenericType(typeof(IReadOnlyList<>).MakeGenericType(entryType)));
+        read.GetParameters().Select(parameter => parameter.Name)
+            .Should().Equal("userId", "cancellationToken");
+    }
+
+    [Test]
     public void RoleAssignmentService_ExposesGrantAndRevokeOperationsWithoutCallerSuppliedActorId()
     {
         var assembly = Assembly.Load("KUKULCAN.SharedKernel.Auth");

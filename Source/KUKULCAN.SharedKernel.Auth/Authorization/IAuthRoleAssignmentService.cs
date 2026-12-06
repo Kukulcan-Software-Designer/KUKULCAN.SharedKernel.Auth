@@ -3,6 +3,14 @@ namespace KUKULCAN.SharedKernel.Auth.Authorization;
 /// <summary>Provides audited tenant-scoped role grant and revocation operations.</summary>
 public interface IAuthRoleAssignmentService
 {
+    /// <summary>Lists the complete role-assignment history for a user in the authenticated tenant.</summary>
+    /// <param name="userId">The target user's internal identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>All current and historical assignments, ordered by assignment time descending.</returns>
+    Task<IReadOnlyList<AuthRoleAssignmentEntry>> GetAssignmentsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Grants a role to a user in the current tenant.</summary>
     /// <param name="userId">The target user's internal identifier.</param>
     /// <param name="tenantId">The target tenant identifier.</param>

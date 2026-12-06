@@ -12,6 +12,7 @@ public sealed class AuthRoleAssignmentService : IAuthRoleAssignmentService
     private const string AuthModuleCode = "AUTH";
     private const string AssignPermissionCode = "AUTH.ROLE_ASSIGNMENT.ASSIGN";
     private const string RevokePermissionCode = "AUTH.ROLE_ASSIGNMENT.REVOKE";
+    private const string ReadPermissionCode = "AUTH.ROLE_ASSIGNMENT.READ";
     private const int MaximumReasonLength = 1000;
 
     private readonly AuthDbContext _dbContext;
@@ -39,6 +40,73 @@ public sealed class AuthRoleAssignmentService : IAuthRoleAssignmentService
         _clock = clock;
         _actorContext = actorContext;
         _authorizationService = authorizationService;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AuthRoleAssignmentEntry>> GetAssignmentsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateIdentifier(userId, nameof(userId));
+
+        var tenantId = _tenantContext.TenantId;
+        if (tenantId == Guid.Empty)
+        {
+            throw new AuthTenantContextMismatchException();
+        }
+
+        var actor = await ResolveActorAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (actor.ActorType == AuthActorType.Human)
+        {
+            var canRead = await _authorizationService.IsAuthorizedAsync(
+                actor.UserId!.Value,
+                tenantId,
+                AuthModuleCode,
+                ReadPermissionCode,
+                cancellationToken).ConfigureAwait(false);
+
+            if (!canRead)
+            {
+                throw new AuthAuthorizationDeniedException(
+                    "The actor does not have AUTH.ROLE_ASSIGNMENT.READ in the current tenant.");
+            }
+        }
+
+        var targetMembershipExists = await _dbContext.TenantMemberships
+            .AsNoTracking()
+            .AnyAsync(
+                membership => membership.UserId == userId && membership.TenantId == tenantId,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!targetMembershipExists)
+        {
+            throw new AuthTenantMembershipException();
+        }
+
+        return await _dbContext.RoleAssignments
+            .AsNoTracking()
+            .Where(assignment => assignment.UserId == userId && assignment.TenantId == tenantId)
+            .OrderByDescending(assignment => assignment.AssignedAtUtc)
+            .ThenBy(assignment => assignment.AssignmentId)
+            .Select(assignment => new AuthRoleAssignmentEntry(
+                assignment.AssignmentId,
+                assignment.UserId,
+                assignment.TenantId,
+                assignment.RoleId,
+                assignment.Role.Code,
+                assignment.Role.Name,
+                assignment.Role.ModuleId,
+                assignment.Role.Module.Code,
+                assignment.AssignedByActorId,
+                assignment.AssignedAtUtc,
+                assignment.AssignmentReason,
+                assignment.ExpiresAtUtc,
+                assignment.RevokedByActorId,
+                assignment.RevokedAtUtc,
+                assignment.RevocationReason))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
