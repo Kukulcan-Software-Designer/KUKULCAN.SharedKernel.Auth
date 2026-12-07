@@ -99,7 +99,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -111,6 +111,71 @@ public sealed class LocalAuthenticationServiceTests
         userStore.Verify(
             store => store.FindByEmailAsync(normalizedEmail, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Test]
+    public async Task AuthenticateAsync_WhenUserHasNoLocalPassword_ReturnsInvalidCredentialsWithoutVerifyingPassword()
+    {
+        const string email = "federated-only@example.com";
+        const string password = "AnyPassword!";
+        var user = new LocalUser(
+            Guid.NewGuid(),
+            email,
+            null,
+            [new TenantMembership(Guid.NewGuid())]);
+
+        var userStore = new Mock<ILocalUserStore>(MockBehavior.Strict);
+        userStore
+            .Setup(store => store.FindByEmailAsync(email, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
+
+        Result<AuthenticatedUser> result = await service.AuthenticateAsync(
+            new LocalAuthenticationRequest(email, password));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Auth.InvalidCredentials");
+        passwordHasher.Verify(
+            hasher => hasher.Verify(It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+        userStore.VerifyAll();
+    }
+
+    [TestCase(false, null, true)]
+    [TestCase(true, "2026-12-01T00:00:00+00:00", true)]
+    [TestCase(true, null, false)]
+    public async Task AuthenticateAsync_WhenAccountOrActorIsUnavailable_ReturnsInvalidCredentials(
+        bool isActive,
+        string? deletedAtUtc,
+        bool isActorActive)
+    {
+        const string email = "user@example.com";
+        const string password = "CorrectPassword!";
+        var user = new LocalUser(
+            Guid.NewGuid(),
+            email,
+            "stored-password-hash",
+            [new TenantMembership(Guid.NewGuid())],
+            IsActive: isActive,
+            DeletedAtUtc: deletedAtUtc is null ? null : DateTimeOffset.Parse(deletedAtUtc),
+            IsActorActive: isActorActive);
+
+        var userStore = new Mock<ILocalUserStore>(MockBehavior.Strict);
+        userStore
+            .Setup(store => store.FindByEmailAsync(email, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
+        var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
+
+        Result<AuthenticatedUser> result = await service.AuthenticateAsync(
+            new LocalAuthenticationRequest(email, password));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Auth.InvalidCredentials");
+        passwordHasher.VerifyNoOtherCalls();
     }
 
     [Test]
@@ -193,10 +258,10 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, firstUser.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, firstUser.PasswordHash!))
             .Returns(true);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, secondUser.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, secondUser.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -239,7 +304,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -270,7 +335,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -288,7 +353,7 @@ public sealed class LocalAuthenticationServiceTests
             store => store.FindByEmailAsync(email, It.IsAny<CancellationToken>()),
             Times.Once);
         passwordHasher.Verify(
-            hasher => hasher.Verify(password, user.PasswordHash),
+            hasher => hasher.Verify(password, user.PasswordHash!),
             Times.Once);
     }
 
@@ -311,7 +376,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -343,7 +408,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -375,7 +440,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -408,7 +473,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -439,7 +504,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -496,7 +561,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(false);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -509,7 +574,7 @@ public sealed class LocalAuthenticationServiceTests
         result.Error.Description.Should().Be("The supplied credentials are invalid.");
 
         passwordHasher.Verify(
-            hasher => hasher.Verify(password, user.PasswordHash),
+            hasher => hasher.Verify(password, user.PasswordHash!),
             Times.Once);
     }
 
@@ -554,7 +619,7 @@ public sealed class LocalAuthenticationServiceTests
             .ReturnsAsync(existingUser);
         var existingHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         existingHasher
-            .Setup(hasher => hasher.Verify(password, existingUser.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, existingUser.PasswordHash!))
             .Returns(false);
         var existingService = new LocalAuthenticationService(existingStore.Object, existingHasher.Object);
 
@@ -640,7 +705,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Throws(expectedException);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);
@@ -670,7 +735,7 @@ public sealed class LocalAuthenticationServiceTests
 
         var passwordHasher = new Mock<IPasswordHasher>(MockBehavior.Strict);
         passwordHasher
-            .Setup(hasher => hasher.Verify(password, user.PasswordHash))
+            .Setup(hasher => hasher.Verify(password, user.PasswordHash!))
             .Returns(true);
 
         var service = new LocalAuthenticationService(userStore.Object, passwordHasher.Object);

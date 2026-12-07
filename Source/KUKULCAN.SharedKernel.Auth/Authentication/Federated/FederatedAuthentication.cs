@@ -59,6 +59,10 @@ public sealed class FederatedAuthenticationService
         "Auth.NoTenantAccess",
         "The user does not belong to the active tenant.");
 
+    private static readonly Error InvalidCredentials = new(
+        "Auth.InvalidCredentials",
+        "The supplied credentials are invalid.");
+
     private readonly IReadOnlyCollection<IFederatedAuthenticationProvider> _providers;
     private readonly IFederatedUserStore _userStore;
 
@@ -116,6 +120,11 @@ public sealed class FederatedAuthenticationService
         if (user is null)
         {
             return Result<AuthenticatedUser>.Failure(FederatedIdentityNotLinked);
+        }
+
+        if (!user.IsActive || user.DeletedAtUtc is not null || !user.IsActorActive)
+        {
+            return Result<AuthenticatedUser>.Failure(InvalidCredentials);
         }
 
         if (user.Tenants.Count == 0 || !user.HasActiveTenantAccess)

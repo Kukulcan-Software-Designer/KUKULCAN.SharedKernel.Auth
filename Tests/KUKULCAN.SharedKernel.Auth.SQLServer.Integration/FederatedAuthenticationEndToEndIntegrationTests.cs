@@ -55,6 +55,10 @@ public sealed class FederatedAuthenticationEndToEndIntegrationTests
             Subject = subject,
             UserId = userId
         });
+        context.FederatedIdentityLinks.Add(new AuthFederatedIdentityLinkEntity
+        {
+            LinkId = Guid.NewGuid(), Provider = providerName, Subject = subject, LinkedAtUtc = DateTimeOffset.UtcNow
+        });
 
         await context.SaveChangesAsync();
 

@@ -187,6 +187,87 @@ public sealed class AuthAuthorizationResolutionIntegrationTests
             "The provider's database exception must propagate, even when EF Core wraps it in its retry exception.");
     }
 
+    [TestCase(false, null, true)]
+    [TestCase(true, "2026-12-01T00:00:00+00:00", true)]
+    [TestCase(true, null, false)]
+    public async Task Authorization_DeniesInactiveDeletedOrActorDisabledHumanAccount(
+        bool isActive,
+        string? deletedAtUtc,
+        bool actorIsActive)
+    {
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var suffix = CreateAsciiSuffix();
+        var now = DateTimeOffset.UtcNow;
+        await using var context = new AuthDbContext(
+            Options.Create(new KukulcanDatabaseOptions
+            {
+                Provider = DatabaseProvider.PostgresSql,
+                ConnectionString = PostgreSQLAuthenticationDatabase.ConnectionString
+            }),
+            new TestTenantContext(tenantId),
+            new Mock<IClock>().Object,
+            new Mock<IDomainEventDispatcher>().Object);
+
+        await context.Database.EnsureDeletedAsync();
+        await context.Database.MigrateAsync();
+
+        context.Users.Add(new AuthUserEntity
+        {
+            UserId = userId,
+            Email = $"{suffix.ToLowerInvariant()}@account-state.test",
+            PasswordHash = "test-hash",
+            IsActive = isActive,
+            DeletedAtUtc = deletedAtUtc is null ? null : DateTimeOffset.Parse(deletedAtUtc),
+            Actor = new AuthActorEntity
+            {
+                ActorId = userId,
+                UserId = userId,
+                ActorType = AuthActorType.Human,
+                Code = $"HUMAN_{suffix}",
+                IsActive = actorIsActive
+            }
+        });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity
+        {
+            UserId = userId,
+            TenantId = tenantId
+        });
+
+        var module = new AuthModuleEntity
+        {
+            ModuleId = Guid.NewGuid(),
+            Code = $"ACCOUNT_STATE_{suffix}",
+            Name = "Account state module"
+        };
+        var permission = new AuthPermissionEntity
+        {
+            PermissionId = Guid.NewGuid(),
+            ModuleId = module.ModuleId,
+            Code = "READ",
+            Name = "Read"
+        };
+        var role = CreateRole(module, $"ACCOUNT_STATE_ROLE_{suffix}");
+        context.Modules.Add(module);
+        context.Permissions.Add(permission);
+        context.BusinessRoles.Add(role);
+        context.BusinessRolePermissions.Add(Link(role, permission));
+        await context.SaveChangesAsync();
+
+        var systemActorId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        context.RoleAssignments.Add(Assignment(userId, tenantId, role, systemActorId, now));
+        await context.SaveChangesAsync();
+
+        var authorization = new AuthAuthorizationService(
+            context,
+            new TestTenantContext(tenantId),
+            new Mock<IClock>().Object);
+
+        Assert.That(
+            await authorization.IsAuthorizedAsync(userId, tenantId, module.Code, permission.Code),
+            Is.False);
+    }
+
     private static bool ContainsDatabaseException(Exception? exception)
         => exception is System.Data.Common.DbException
             || exception?.InnerException is not null && ContainsDatabaseException(exception.InnerException);

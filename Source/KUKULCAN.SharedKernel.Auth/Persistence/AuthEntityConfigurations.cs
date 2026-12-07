@@ -20,7 +20,14 @@ public sealed class AuthUserEntityConfiguration : IEntityTypeConfiguration<AuthU
             .IsUnique();
 
         builder.Property(entity => entity.PasswordHash)
-            .IsRequired();
+            .IsRequired(false);
+
+        builder.Property(entity => entity.IsActive)
+            .IsRequired()
+            .HasDefaultValue(true);
+
+        builder.Property(entity => entity.DeletedAtUtc)
+            .IsRequired(false);
 
         builder.HasMany(entity => entity.TenantMemberships)
             .WithOne(entity => entity.User)
@@ -58,7 +65,29 @@ public sealed class AuthFederatedIdentityEntityConfiguration : IEntityTypeConfig
         builder.HasOne(entity => entity.User)
             .WithMany(entity => entity.FederatedIdentities)
             .HasForeignKey(entity => entity.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasMany(entity => entity.Links)
+            .WithOne(entity => entity.Identity)
+            .HasForeignKey(entity => new { entity.Provider, entity.Subject })
+            .HasPrincipalKey(entity => new { entity.Provider, entity.Subject })
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+/// <summary>Configures immutable federated identity link-period history.</summary>
+public sealed class AuthFederatedIdentityLinkEntityConfiguration : IEntityTypeConfiguration<AuthFederatedIdentityLinkEntity>
+{
+    /// <inheritdoc />
+    public void Configure(EntityTypeBuilder<AuthFederatedIdentityLinkEntity> builder)
+    {
+        builder.ToTable("FederatedIdentityLinks");
+        builder.HasKey(entity => entity.LinkId);
+        builder.Property(entity => entity.Provider).IsRequired().HasMaxLength(100);
+        builder.Property(entity => entity.Subject).IsRequired().HasMaxLength(450);
+        builder.Property(entity => entity.LinkedAtUtc).IsRequired();
+        builder.HasIndex(entity => new { entity.Provider, entity.Subject, entity.LinkedAtUtc })
+            .HasDatabaseName("IX_AuthFederatedIdentityLinks_History");
     }
 }
 

@@ -35,6 +35,8 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     public DbSet<AuthTenantMembershipEntity> TenantMemberships => Set<AuthTenantMembershipEntity>();
     /// <summary>Gets the persisted federated identities.</summary>
     public DbSet<AuthFederatedIdentityEntity> FederatedIdentities => Set<AuthFederatedIdentityEntity>();
+    /// <summary>Gets the permanent history of federated identity link periods.</summary>
+    public DbSet<AuthFederatedIdentityLinkEntity> FederatedIdentityLinks => Set<AuthFederatedIdentityLinkEntity>();
     /// <summary>Gets the shared functional modules.</summary>
     public DbSet<AuthModuleEntity> Modules => Set<AuthModuleEntity>();
     /// <summary>Gets the atomic permissions.</summary>
@@ -47,6 +49,8 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     public DbSet<AuthRoleAssignmentEntity> RoleAssignments => Set<AuthRoleAssignmentEntity>();
     /// <summary>Gets the human, service, and system audit actors.</summary>
     public DbSet<AuthActorEntity> Actors => Set<AuthActorEntity>();
+    /// <summary>Gets immutable identity operation and security audit events.</summary>
+    public DbSet<AuthIdentityAuditEventEntity> IdentityAuditEvents => Set<AuthIdentityAuditEventEntity>();
 
     /// <inheritdoc />
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -70,6 +74,8 @@ public sealed class AuthDbContext : KukulcanDbContextBase
         }
 
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new AuthIdentityAuditEventEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AuthFederatedIdentityLinkEntityConfiguration());
 
         ConfigureProviderSpecificIndexes(modelBuilder);
 
@@ -78,6 +84,12 @@ public sealed class AuthDbContext : KukulcanDbContextBase
             modelBuilder.Entity<AuthRoleAssignmentEntity>()
                 .ToTable("RoleAssignments", table =>
                     table.HasTrigger("TR_RoleAssignments_ProtectHistory"));
+            modelBuilder.Entity<AuthFederatedIdentityEntity>()
+                .ToTable("FederatedIdentities", table =>
+                    table.HasTrigger("TR_FederatedIdentities_ProtectOwner"));
+            modelBuilder.Entity<AuthFederatedIdentityLinkEntity>()
+                .ToTable("FederatedIdentityLinks", table =>
+                    table.HasTrigger("TR_FederatedIdentityLinks_ProtectHistory"));
         }
     }
 
@@ -86,6 +98,8 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     {
         NormalizeCatalogCodes();
         EnsureHumanActors();
+        EnsureIdentityAuditEventsAreAppendOnly();
+        EnsureFederatedIdentityHistoryIsAppendOnly();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -100,12 +114,53 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     {
         NormalizeCatalogCodes();
         EnsureHumanActors();
+        EnsureIdentityAuditEventsAreAppendOnly();
+        EnsureFederatedIdentityHistoryIsAppendOnly();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     /// <inheritdoc />
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         => SaveChangesAsync(acceptAllChangesOnSuccess: true, cancellationToken);
+
+
+    private void EnsureFederatedIdentityHistoryIsAppendOnly()
+    {
+        if (ChangeTracker.Entries<AuthFederatedIdentityEntity>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Federated identity ownership is permanent and cannot be modified or deleted.");
+        }
+
+        foreach (var entry in ChangeTracker.Entries<AuthFederatedIdentityLinkEntity>())
+        {
+            if (entry.State == EntityState.Deleted)
+                throw new InvalidOperationException("Federated identity link history cannot be deleted.");
+
+            if (entry.State != EntityState.Modified)
+                continue;
+
+            var unlinkedAt = entry.Property(entity => entity.UnlinkedAtUtc);
+            var onlyUnlinkTimestampChanged = entry.Properties
+                .Where(property => property.IsModified)
+                .All(property => property.Metadata.Name == nameof(AuthFederatedIdentityLinkEntity.UnlinkedAtUtc));
+
+            if (!onlyUnlinkTimestampChanged || unlinkedAt.OriginalValue is not null || unlinkedAt.CurrentValue is null)
+            {
+                throw new InvalidOperationException(
+                    "Federated identity link history is immutable except for its one-way unlink timestamp.");
+            }
+        }
+    }
+
+    private void EnsureIdentityAuditEventsAreAppendOnly()
+    {
+        if (ChangeTracker.Entries<AuthIdentityAuditEventEntity>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Identity audit events are append-only and cannot be modified or deleted.");
+        }
+    }
 
     private void NormalizeCatalogCodes()
     {
@@ -154,6 +209,29 @@ public sealed class AuthDbContext : KukulcanDbContextBase
 
     private void ConfigureProviderSpecificIndexes(ModelBuilder modelBuilder)
     {
+        var federatedLink = modelBuilder.Entity<AuthFederatedIdentityLinkEntity>();
+        if (_databaseOptions.Provider == DatabaseProvider.MySql)
+        {
+            federatedLink.Property(entity => entity.LinkedAtUtc).HasColumnType("datetime(6)");
+            federatedLink.Property(entity => entity.UnlinkedAtUtc).HasColumnType("datetime(6)");
+            federatedLink.Property(entity => entity.ActiveMarker)
+                .HasComputedColumnSql("CASE WHEN UnlinkedAtUtc IS NULL THEN 1 ELSE NULL END", stored: true);
+            federatedLink.HasIndex(entity => new { entity.Provider, entity.Subject, entity.ActiveMarker })
+                .IsUnique()
+                .HasDatabaseName("UX_AuthFederatedIdentityLinks_Active");
+        }
+        else
+        {
+            federatedLink.Ignore(entity => entity.ActiveMarker);
+            var activeLinkFilter = _databaseOptions.Provider == DatabaseProvider.PostgresSql
+                ? "\"UnlinkedAtUtc\" IS NULL"
+                : "[UnlinkedAtUtc] IS NULL";
+            federatedLink.HasIndex(entity => new { entity.Provider, entity.Subject })
+                .IsUnique()
+                .HasFilter(activeLinkFilter)
+                .HasDatabaseName("UX_AuthFederatedIdentityLinks_Active");
+        }
+
         var assignment = modelBuilder.Entity<AuthRoleAssignmentEntity>();
 
         if (_databaseOptions.Provider == DatabaseProvider.MySql)
