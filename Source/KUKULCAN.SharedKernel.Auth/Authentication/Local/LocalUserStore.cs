@@ -22,6 +22,7 @@ public sealed class LocalUserStore : ILocalUserStore
     {
         var user = await _context.Users
             .IgnoreQueryFilters()
+            .Include(entity => entity.Actor)
             .AsNoTracking()
             .SingleOrDefaultAsync(entity => entity.Email == email, cancellationToken)
             .ConfigureAwait(false);
@@ -47,6 +48,9 @@ public sealed class LocalUserStore : ILocalUserStore
             user.Email,
             user.PasswordHash,
             tenantMemberships.Select(tenantId => new TenantMembership(tenantId)).ToArray(),
-            hasActiveTenantAccess);
+            hasActiveTenantAccess,
+            user.IsActive,
+            user.DeletedAtUtc,
+            user.Actor?.IsActive ?? false);
     }
 }

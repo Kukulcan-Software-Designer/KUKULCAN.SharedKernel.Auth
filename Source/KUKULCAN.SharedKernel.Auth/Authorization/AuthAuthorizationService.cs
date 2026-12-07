@@ -53,6 +53,22 @@ public sealed class AuthAuthorizationService : IAuthAuthorizationService
             return false;
         }
 
+        var humanAccountIsAvailable = await _dbContext.Users
+            .AsNoTracking()
+            .AnyAsync(
+                user => user.UserId == userId
+                    && user.IsActive
+                    && user.DeletedAtUtc == null
+                    && user.Actor != null
+                    && user.Actor.IsActive,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (!humanAccountIsAvailable)
+        {
+            return false;
+        }
+
         var nowUtc = _clock.UtcNow;
 
         var belongsToTenant = await _dbContext.TenantMemberships

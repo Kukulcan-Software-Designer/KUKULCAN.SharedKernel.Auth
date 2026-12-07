@@ -35,6 +35,7 @@ public sealed class FederatedUserStore : IFederatedUserStore
 
         var user = await _context.Users
             .IgnoreQueryFilters()
+            .Include(entity => entity.Actor)
             .AsNoTracking()
             .SingleAsync(entity => entity.UserId == identity.UserId, cancellationToken)
             .ConfigureAwait(false);
@@ -57,6 +58,9 @@ public sealed class FederatedUserStore : IFederatedUserStore
             user.Email,
             user.PasswordHash,
             tenantMemberships.Select(tenantId => new TenantMembership(tenantId)).ToArray(),
-            hasActiveTenantAccess);
+            hasActiveTenantAccess,
+            user.IsActive,
+            user.DeletedAtUtc,
+            user.Actor?.IsActive ?? false);
     }
 }

@@ -47,6 +47,8 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     public DbSet<AuthRoleAssignmentEntity> RoleAssignments => Set<AuthRoleAssignmentEntity>();
     /// <summary>Gets the human, service, and system audit actors.</summary>
     public DbSet<AuthActorEntity> Actors => Set<AuthActorEntity>();
+    /// <summary>Gets immutable identity operation and security audit events.</summary>
+    public DbSet<AuthIdentityAuditEventEntity> IdentityAuditEvents => Set<AuthIdentityAuditEventEntity>();
 
     /// <inheritdoc />
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -70,6 +72,7 @@ public sealed class AuthDbContext : KukulcanDbContextBase
         }
 
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new AuthIdentityAuditEventEntityConfiguration());
 
         ConfigureProviderSpecificIndexes(modelBuilder);
 
@@ -86,6 +89,7 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     {
         NormalizeCatalogCodes();
         EnsureHumanActors();
+        EnsureIdentityAuditEventsAreAppendOnly();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -100,12 +104,23 @@ public sealed class AuthDbContext : KukulcanDbContextBase
     {
         NormalizeCatalogCodes();
         EnsureHumanActors();
+        EnsureIdentityAuditEventsAreAppendOnly();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     /// <inheritdoc />
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         => SaveChangesAsync(acceptAllChangesOnSuccess: true, cancellationToken);
+
+
+    private void EnsureIdentityAuditEventsAreAppendOnly()
+    {
+        if (ChangeTracker.Entries<AuthIdentityAuditEventEntity>()
+            .Any(entry => entry.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Identity audit events are append-only and cannot be modified or deleted.");
+        }
+    }
 
     private void NormalizeCatalogCodes()
     {

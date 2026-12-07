@@ -20,7 +20,14 @@ public sealed class AuthUserEntityConfiguration : IEntityTypeConfiguration<AuthU
             .IsUnique();
 
         builder.Property(entity => entity.PasswordHash)
-            .IsRequired();
+            .IsRequired(false);
+
+        builder.Property(entity => entity.IsActive)
+            .IsRequired()
+            .HasDefaultValue(true);
+
+        builder.Property(entity => entity.DeletedAtUtc)
+            .IsRequired(false);
 
         builder.HasMany(entity => entity.TenantMemberships)
             .WithOne(entity => entity.User)
