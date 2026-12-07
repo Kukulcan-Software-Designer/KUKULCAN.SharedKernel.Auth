@@ -40,7 +40,7 @@ public sealed class AuthMigrationsIntegrationTests
         Assert.That(await context.FederatedIdentities.AnyAsync(), Is.False);
         Assert.That(await context.Modules.CountAsync(), Is.EqualTo(1));
         Assert.That(await context.Modules.Select(module => module.Code).SingleAsync(), Is.EqualTo("AUTH"));
-        Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(6));
+        Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(8));
         Assert.That(await context.BusinessRoles.CountAsync(), Is.EqualTo(1));
         Assert.That(await context.BusinessRoles.Select(role => role.Code).SingleAsync(), Is.EqualTo("AUTH.ADMIN"));
         Assert.That(await context.BusinessRolePermissions.CountAsync(), Is.EqualTo(6));

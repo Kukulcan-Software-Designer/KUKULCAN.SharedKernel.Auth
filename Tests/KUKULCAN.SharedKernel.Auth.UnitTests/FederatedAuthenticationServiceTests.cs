@@ -474,6 +474,47 @@ public sealed class FederatedAuthenticationServiceTests
             Times.Once);
     }
 
+    [TestCase(false, null, true)]
+    [TestCase(true, "2026-12-01T00:00:00+00:00", true)]
+    [TestCase(true, null, false)]
+    public async Task AuthenticateAsync_WhenAccountOrActorIsUnavailable_ReturnsGenericFailure(
+        bool isActive,
+        string? deletedAtUtc,
+        bool isActorActive)
+    {
+        const string providerName = "Google";
+        const string subject = "subject";
+        var user = CreateUser([new TenantMembership(Guid.NewGuid())]) with
+        {
+            IsActive = isActive,
+            DeletedAtUtc = deletedAtUtc is null ? null : DateTimeOffset.Parse(deletedAtUtc),
+            IsActorActive = isActorActive
+        };
+
+        var provider = new Mock<IFederatedAuthenticationProvider>(MockBehavior.Strict);
+        provider.SetupGet(item => item.Provider).Returns(providerName);
+        provider
+            .Setup(item => item.AuthenticateAsync(
+                It.IsAny<FederatedAuthenticationRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result<FederatedIdentity>.Success(
+                new FederatedIdentity(providerName, subject, "user@example.com")));
+
+        var userStore = new Mock<IFederatedUserStore>(MockBehavior.Strict);
+        userStore
+            .Setup(store => store.FindByFederatedIdentityAsync(
+                providerName, subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var service = new FederatedAuthenticationService([provider.Object], userStore.Object);
+
+        Result<AuthenticatedUser> result = await service.AuthenticateAsync(
+            new FederatedAuthenticationRequest(providerName, "credential"));
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Code.Should().Be("Auth.InvalidCredentials");
+    }
+
     private static LocalUser CreateUser(IReadOnlyCollection<TenantMembership> tenants)
         => new(
             Guid.NewGuid(),

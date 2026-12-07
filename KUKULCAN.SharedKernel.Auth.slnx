@@ -68,4 +68,7 @@
     <Project Path="Tests/KUKULCAN.SharedKernel.Auth.PostgreSQL.Integration/KUKULCAN.SharedKernel.Auth.PostgreSQL.Integration.csproj" />
     <Project Path="Tests/KUKULCAN.SharedKernel.Auth.MySQL.Integration/KUKULCAN.SharedKernel.Auth.MySQL.Integration.csproj" />
   </Folder>
+  <Folder Name="/Tests/Scripts/">
+    <File Path="Tests\Scripts\test_database_connection_tls_contract.py" />
+  </Folder>
 </Solution>

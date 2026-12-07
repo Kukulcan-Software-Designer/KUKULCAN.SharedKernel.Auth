@@ -42,6 +42,13 @@ public sealed class FederatedAuthenticationIntegrationTests
             Subject = subject,
             UserId = userId
         });
+        context.FederatedIdentityLinks.Add(new AuthFederatedIdentityLinkEntity
+        {
+            LinkId = Guid.NewGuid(),
+            Provider = providerName,
+            Subject = subject,
+            LinkedAtUtc = DateTimeOffset.UtcNow
+        });
 
         await context.SaveChangesAsync();
 
@@ -94,6 +101,13 @@ public sealed class FederatedAuthenticationIntegrationTests
             Subject = subject,
             UserId = userId
         });
+        context.FederatedIdentityLinks.Add(new AuthFederatedIdentityLinkEntity
+        {
+            LinkId = Guid.NewGuid(),
+            Provider = providerName,
+            Subject = subject,
+            LinkedAtUtc = DateTimeOffset.UtcNow
+        });
 
         await context.SaveChangesAsync();
 
@@ -132,6 +146,13 @@ public sealed class FederatedAuthenticationIntegrationTests
             Provider = providerName,
             Subject = subject,
             UserId = userId
+        });
+        context.FederatedIdentityLinks.Add(new AuthFederatedIdentityLinkEntity
+        {
+            LinkId = Guid.NewGuid(),
+            Provider = providerName,
+            Subject = subject,
+            LinkedAtUtc = DateTimeOffset.UtcNow
         });
 
         await context.SaveChangesAsync();
@@ -180,6 +201,13 @@ public sealed class FederatedAuthenticationIntegrationTests
             Subject = subject,
             UserId = userId
         });
+        context.FederatedIdentityLinks.Add(new AuthFederatedIdentityLinkEntity
+        {
+            LinkId = Guid.NewGuid(),
+            Provider = providerName,
+            Subject = subject,
+            LinkedAtUtc = DateTimeOffset.UtcNow
+        });
 
         await context.SaveChangesAsync();
 
@@ -203,7 +231,7 @@ public sealed class FederatedAuthenticationIntegrationTests
     }
 
     [Test]
-    public async Task UserDeletion_CascadesToFederatedIdentities()
+    public async Task UserDeletion_IsRestrictedWhileFederatedIdentityOwnershipMustRemainPermanent()
     {
         var userId = Guid.NewGuid();
 
@@ -214,28 +242,38 @@ public sealed class FederatedAuthenticationIntegrationTests
         context.Users.Add(new AuthUserEntity
         {
             UserId = userId,
-            Email = "federated-delete@example.com",
+            Email = $"federated-delete-{Guid.NewGuid():N}@example.com",
             PasswordHash = "not-used"
         });
 
         context.FederatedIdentities.Add(new AuthFederatedIdentityEntity
         {
             Provider = "Google",
-            Subject = "delete-subject",
+            Subject = $"delete-subject-{Guid.NewGuid():N}",
             UserId = userId
         });
 
         await context.SaveChangesAsync();
 
         var user = await context.Users.SingleAsync(entity => entity.UserId == userId);
-        context.Users.Remove(user);
-        await context.SaveChangesAsync();
+        Exception? deletionException = null;
+        try
+        {
+            context.Users.Remove(user);
+            await context.SaveChangesAsync();
+        }
+        catch (Exception exception)
+        {
+            deletionException = exception;
+        }
+        Assert.That(deletionException, Is.InstanceOf<InvalidOperationException>().Or.InstanceOf<DbUpdateException>());
 
+        context.ChangeTracker.Clear();
         var identityExists = await context.FederatedIdentities
             .IgnoreQueryFilters()
             .AnyAsync(identity => identity.UserId == userId);
 
-        Assert.That(identityExists, Is.False);
+        Assert.That(identityExists, Is.True);
     }
 
     [TestCaseSource(nameof(Providers))]
@@ -288,6 +326,16 @@ public sealed class FederatedAuthenticationIntegrationTests
                 Provider = "Microsoft",
                 Subject = "tenant-B:oid-X",
                 UserId = secondUserId
+            });
+
+        context.FederatedIdentityLinks.AddRange(
+            new AuthFederatedIdentityLinkEntity
+            {
+                LinkId = Guid.NewGuid(), Provider = "Microsoft", Subject = "tenant-A:oid-X", LinkedAtUtc = DateTimeOffset.UtcNow
+            },
+            new AuthFederatedIdentityLinkEntity
+            {
+                LinkId = Guid.NewGuid(), Provider = "Microsoft", Subject = "tenant-B:oid-X", LinkedAtUtc = DateTimeOffset.UtcNow
             });
 
         await context.SaveChangesAsync();

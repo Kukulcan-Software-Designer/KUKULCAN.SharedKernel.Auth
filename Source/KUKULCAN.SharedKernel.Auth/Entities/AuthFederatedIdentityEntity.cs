@@ -14,4 +14,7 @@ public sealed class AuthFederatedIdentityEntity
 
     /// <summary>Gets or sets the associated local user.</summary>
     public AuthUserEntity User { get; set; } = null!;
+
+    /// <summary>Gets or sets the permanent history of link periods for this external identity.</summary>
+    public ICollection<AuthFederatedIdentityLinkEntity> Links { get; set; } = [];
 }

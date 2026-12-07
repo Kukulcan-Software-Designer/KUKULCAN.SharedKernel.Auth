@@ -12,9 +12,12 @@ public sealed record TenantMembership(Guid TenantId);
 public sealed record LocalUser(
     Guid UserId,
     string Email,
-    string PasswordHash,
+    string? PasswordHash,
     IReadOnlyCollection<TenantMembership> Tenants,
-    bool HasActiveTenantAccess = true);
+    bool HasActiveTenantAccess = true,
+    bool IsActive = true,
+    DateTimeOffset? DeletedAtUtc = null,
+    bool IsActorActive = true);
 
 /// <summary>Represents an authenticated user and all tenants to which the user belongs.</summary>
 public sealed record AuthenticatedUser(
@@ -74,7 +77,12 @@ public sealed class LocalAuthenticationService
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
         var user = await _userStore.FindByEmailAsync(normalizedEmail, cancellationToken);
 
-        if (user is null || !_passwordHasher.Verify(request.Password, user.PasswordHash))
+        if (user is null
+            || !user.IsActive
+            || user.DeletedAtUtc is not null
+            || !user.IsActorActive
+            || user.PasswordHash is null
+            || !_passwordHasher.Verify(request.Password, user.PasswordHash))
         {
             return Result<AuthenticatedUser>.Failure(InvalidCredentials);
         }

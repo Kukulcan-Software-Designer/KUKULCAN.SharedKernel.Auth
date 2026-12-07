@@ -50,6 +50,17 @@ public static class AuthDbContextFactory
         return context;
     }
 
+    internal static AuthDbContext CreateExisting(string connectionString, Guid activeTenantId)
+    {
+        var databaseOptions = Options.Create(new KukulcanDatabaseOptions
+        {
+            Provider = DatabaseProvider.SqlServer,
+            ConnectionString = connectionString
+        });
+        return new AuthDbContext(databaseOptions, new TestTenantContext(activeTenantId),
+            new TestClock(), new TestDomainEventDispatcher());
+    }
+
     internal sealed class TestTenantContext(Guid tenantId) : ITenantContext
     {
         public Guid TenantId { get; set; } = tenantId;
