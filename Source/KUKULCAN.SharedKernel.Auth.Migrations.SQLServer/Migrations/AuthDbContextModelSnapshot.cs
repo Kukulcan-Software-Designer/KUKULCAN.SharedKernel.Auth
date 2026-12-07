@@ -133,7 +133,52 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("FederatedIdentities", "Auth");
+                    b.ToTable("FederatedIdentities", "Auth", t =>
+                        {
+                            t.HasTrigger("TR_FederatedIdentities_ProtectOwner");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
+                {
+                    b.Property<Guid>("LinkId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("LinkedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("UnlinkedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("LinkId");
+
+                    b.HasIndex("Provider", "Subject")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AuthFederatedIdentityLinks_Active")
+                        .HasFilter("[UnlinkedAtUtc] IS NULL");
+
+                    b.HasIndex("Provider", "Subject", "LinkedAtUtc")
+                        .HasDatabaseName("IX_AuthFederatedIdentityLinks_History");
+
+                    b.ToTable("FederatedIdentityLinks", "Auth", t =>
+                        {
+                            t.HasTrigger("TR_FederatedIdentityLinks_ProtectHistory");
+                        });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthIdentityAuditEventEntity", b =>
@@ -395,10 +440,21 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                     b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", "User")
                         .WithMany("FederatedIdentities")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
+                {
+                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", "Identity")
+                        .WithMany("Links")
+                        .HasForeignKey("Provider", "Subject")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Identity");
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
@@ -469,6 +525,11 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
+                {
+                    b.Navigation("Links");
                 });
 
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", b =>

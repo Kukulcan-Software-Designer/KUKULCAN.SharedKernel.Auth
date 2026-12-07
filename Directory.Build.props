@@ -1,8 +1,8 @@
 <Project>
     <PropertyGroup>
-       <VersionPrefix>1.1.8</VersionPrefix>
-        <AssemblyVersion>1.1.8</AssemblyVersion>
-        <FileVersion>1.1.8</FileVersion>
+       <VersionPrefix>1.1.9</VersionPrefix>
+        <AssemblyVersion>1.1.9</AssemblyVersion>
+        <FileVersion>1.1.9</FileVersion>
         <NuGetAudit>true</NuGetAudit>
     </PropertyGroup>
 </Project>

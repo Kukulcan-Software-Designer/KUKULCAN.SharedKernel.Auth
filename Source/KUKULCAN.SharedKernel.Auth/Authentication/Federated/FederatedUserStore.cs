@@ -22,12 +22,12 @@ public sealed class FederatedUserStore : IFederatedUserStore
         string subject,
         CancellationToken cancellationToken = default)
     {
-        var identity = await _context.FederatedIdentities
-            .IgnoreQueryFilters()
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                entity => entity.Provider == provider && entity.Subject == subject,
-                cancellationToken)
+        var identity = await (from link in _context.FederatedIdentityLinks.AsNoTracking()
+            join owner in _context.FederatedIdentities.IgnoreQueryFilters().AsNoTracking()
+                on new { link.Provider, link.Subject } equals new { owner.Provider, owner.Subject }
+            where link.Provider == provider && link.Subject == subject && link.UnlinkedAtUtc == null
+            select owner)
+            .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (identity is null)
