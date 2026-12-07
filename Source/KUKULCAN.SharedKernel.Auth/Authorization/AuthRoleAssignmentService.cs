@@ -233,7 +233,7 @@ public sealed class AuthRoleAssignmentService : IAuthRoleAssignmentService
 
         if (actor.ActorType == AuthActorType.Human)
         {
-            if (actor.UserId is null)
+            if (actor.UserId is null || actor.ActorId != actor.UserId.Value)
             {
                 throw new AuthActorUnavailableException();
             }

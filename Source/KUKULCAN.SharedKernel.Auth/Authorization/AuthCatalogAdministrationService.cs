@@ -266,7 +266,7 @@ public sealed class AuthCatalogAdministrationService : IAuthCatalogAdministratio
             throw new AuthActorUnavailableException();
         if (actor.ActorType == AuthActorType.Service)
             return;
-        if (actor.UserId is null || _tenantContext.TenantId == Guid.Empty)
+        if (actor.UserId is null || actor.ActorId != actor.UserId.Value || _tenantContext.TenantId == Guid.Empty)
             throw new AuthActorUnavailableException();
         var belongsToTenant = await _dbContext.TenantMemberships.AsNoTracking().AnyAsync(
             value => value.UserId == actor.UserId && value.TenantId == _tenantContext.TenantId,
