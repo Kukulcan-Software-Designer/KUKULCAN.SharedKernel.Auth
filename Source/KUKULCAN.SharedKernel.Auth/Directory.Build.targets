@@ -14,30 +14,21 @@
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
         <PackageReleaseNotes>
-            Version 1.1.7 introduces tenant-scoped Role-Based Access Control (RBAC) capabilities.
-
-            Key changes:
-            - Added role and permission management with tenant-scoped role assignments.
-            - Implemented logical revocation of role assignments while preserving assignment history.
-            - Ensured that new role grants create independent assignment records with unique identifiers.
-            - Added database-backed authorization capabilities.
-            - Introduced RBAC catalog and management services.
-            - Added database migrations and persistence support for PostgreSQL, Microsoft SQL Server, and MySQL.
-            - Expanded automated test coverage for RBAC, authorization, persistence, and migration scenarios.
-            - Updated technical documentation and usage guidance.
-
-            This release extends the authentication and authorization capabilities of KUKULCAN.SharedKernel.Auth while maintaining compatibility with the existing authentication functionality.
-        </PackageReleaseNotes>
+            KUKULCAN.SharedKernel.Auth is a reusable .NET 10 class library that provides centralized authentication and identity infrastructure for applications within the KUKULCAN ecosystem.
+            The library supports local email/password authentication, secure password hashing and verification, and federated authentication for Google, Microsoft, and Apple. It provides OpenID Connect metadata discovery, JWKS-based signing-key resolution, and federated credential validation, including issuer, audience, signature, algorithm, required claims, and token lifetime validation.
+            It also provides multi-tenant identity management, user and tenant membership persistence, active-tenant access enforcement, and stable federated identity mapping.
+            The package exposes reusable authentication services and interfaces, authenticated-user and tenant-membership contracts, federated identity validators, AuthDbContext and persistence entities, as well as actor, role, permission, and role-assignment authorization services and contracts.
+            KUKULCAN.SharedKernel.Auth is designed to be integrated into consuming applications and API hosts. The consuming host remains responsible for dependency injection composition, HTTP endpoints, transport-specific behavior, and application-level token issuance.
+            This package is a .NET class library and does not provide an ASP.NET Core Web API host.        </PackageReleaseNotes>
         <RepositoryUrl>https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Auth</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <Description>
-            KUKULCAN.SharedKernel.Auth provides authentication and authorization services for .NET applications.
-
-            Version 1.1.7 extends the package with tenant-scoped Role-Based Access Control (RBAC), including role and permission management, user-role assignments, database-backed authorization, and historical tracking of assignment revocations.
-
-            The package supports persistent RBAC data across PostgreSQL, Microsoft SQL Server, and MySQL, with database migrations and services for managing roles, permissions, and assignments.
-
-            Designed to integrate with the KUKULCAN.SharedKernel ecosystem, it provides a reusable foundation for secure, multi-tenant applications built on .NET.
+            This revision strengthens HUMAN actor identity validation and authorization security.
+            HUMAN actors must have a persisted UserId, and their ActorId must match that UserId. This invariant is explicitly enforced when resolving actors in role-assignment and catalog-administration operations. Invalid, missing, or inactive actors and invalid tenant contexts are rejected.
+            The IAuthActorContext contract is clarified to establish the trusted identity boundary: HUMAN actors use the authenticated user's identity, while SERVICE actors retain their separate persisted actor identity.
+            The revision also includes comprehensive provider-specific regression coverage for PostgreSQL, MySQL, and SQL Server, validating actor persistence invariants, tenant isolation, role assignment authorization, permission delegation, revocation requirements, and audit history preservation.
+            These changes prevent inconsistent HUMAN identity resolution, unauthorized permission delegation, and loss of role-assignment audit information while preserving the existing SERVICE execution path.
+            No new JWT authentication profile or ASP.NET Core HTTP host integration is introduced.
         </Description>
     </PropertyGroup>
 
