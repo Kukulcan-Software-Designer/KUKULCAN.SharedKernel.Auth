@@ -538,6 +538,213 @@ public sealed class AuthHumanActorAvailabilityIntegrationTests
             It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Test]
+    public async Task RoleAssignmentService_HumanGrantWithoutAssignPermissionCreatesNoAssignment()
+    {
+        var tenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity { UserId = targetUserId, Email = $"{suffix}@example.test", PasswordHash = "integration-test-hash" });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = tenantId });
+        await context.SaveChangesAsync();
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        authorization.Setup(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.ASSIGN", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var service = new AuthRoleAssignmentService(context, new TestTenantContext(tenantId), new Mock<IClock>().Object, actorContext.Object, authorization.Object);
+
+        await Assert.ThrowsAsync<AuthAuthorizationDeniedException>(async () => await service.AssignRoleAsync(
+            targetUserId, tenantId, Guid.Parse("20000000-0000-0000-0000-000000000001")));
+
+        Assert.That(await context.RoleAssignments.CountAsync(value => value.UserId == targetUserId), Is.Zero);
+        authorization.Verify(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.ASSIGN", It.IsAny<CancellationToken>()), Times.Once);
+        authorization.Verify(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", It.Is<string>(code => code != "AUTH.ROLE_ASSIGNMENT.ASSIGN"), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RoleAssignmentService_HumanGrantRejectsTargetOutsideCurrentTenantBeforeAuthorization()
+    {
+        var tenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity { UserId = targetUserId, Email = $"{suffix}@example.test", PasswordHash = "integration-test-hash" });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = otherTenantId });
+        await context.SaveChangesAsync();
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        var service = new AuthRoleAssignmentService(context, new TestTenantContext(tenantId), new Mock<IClock>().Object, actorContext.Object, authorization.Object);
+
+        await Assert.ThrowsAsync<AuthTenantMembershipException>(async () => await service.AssignRoleAsync(
+            targetUserId, tenantId, Guid.Parse("20000000-0000-0000-0000-000000000001")));
+
+        Assert.That(await context.RoleAssignments.CountAsync(value => value.UserId == targetUserId), Is.Zero);
+        authorization.Verify(value => value.IsAuthorizedAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RoleAssignmentService_HumanGrantRequiresAssignAndEveryPermissionInTargetRole()
+    {
+        var tenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity
+        {
+            UserId = targetUserId,
+            Email = $"{suffix}@example.test",
+            PasswordHash = "integration-test-hash"
+        });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = tenantId });
+        await context.SaveChangesAsync();
+
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        authorization.Setup(value => value.IsAuthorizedAsync(
+                actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.ASSIGN", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        authorization.Setup(value => value.IsAuthorizedAsync(
+                actorId, tenantId, "AUTH", It.Is<string>(code => code != "AUTH.ROLE_ASSIGNMENT.ASSIGN"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, Guid _, string _, string code, CancellationToken _) => code != "AUTH.ROLE.MANAGE");
+        var service = new AuthRoleAssignmentService(
+            context, new TestTenantContext(tenantId), new Mock<IClock>().Object,
+            actorContext.Object, authorization.Object);
+
+        await Assert.ThrowsAsync<AuthAuthorizationDeniedException>(async () =>
+            await service.AssignRoleAsync(targetUserId, tenantId,
+                Guid.Parse("20000000-0000-0000-0000-000000000001")));
+
+        Assert.That(await context.RoleAssignments.CountAsync(value => value.UserId == targetUserId), Is.Zero);
+        authorization.Verify(value => value.IsAuthorizedAsync(
+            actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.ASSIGN", It.IsAny<CancellationToken>()), Times.Once);
+        authorization.Verify(value => value.IsAuthorizedAsync(
+            actorId, tenantId, "AUTH", "AUTH.ROLE.MANAGE", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task RoleAssignmentService_HumanGrantPersistsTrustedActorAfterAllDelegationChecksPass()
+    {
+        var tenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity { UserId = targetUserId, Email = $"{suffix}@example.test", PasswordHash = "integration-test-hash" });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = tenantId });
+        await context.SaveChangesAsync();
+
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        authorization.Setup(value => value.IsAuthorizedAsync(
+            actorId, tenantId, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var clock = new Mock<IClock>(MockBehavior.Strict);
+        clock.Setup(value => value.UtcNow).Returns(now);
+        var service = new AuthRoleAssignmentService(context, new TestTenantContext(tenantId), clock.Object, actorContext.Object, authorization.Object);
+
+        var assignmentId = await service.AssignRoleAsync(targetUserId, tenantId,
+            Guid.Parse("20000000-0000-0000-0000-000000000001"), reason: "HUMAN authorized delegation");
+        var assignment = await context.RoleAssignments.SingleAsync(value => value.AssignmentId == assignmentId);
+        Assert.That(assignment.AssignedByActorId, Is.EqualTo(actorId));
+        Assert.That(assignment.AssignedAtUtc, Is.EqualTo(now));
+        Assert.That(assignment.AssignmentReason, Is.EqualTo("HUMAN authorized delegation"));
+        Assert.That(authorization.Invocations.Count(invocation => invocation.Method.Name == nameof(IAuthAuthorizationService.IsAuthorizedAsync)), Is.EqualTo(7));
+        foreach (var permission in new[] { "AUTH.MODULE.MANAGE", "AUTH.PERMISSION.MANAGE", "AUTH.ROLE.MANAGE", "AUTH.ROLE_ASSIGNMENT.READ", "AUTH.ROLE_ASSIGNMENT.REVOKE" })
+            authorization.Verify(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", permission, It.IsAny<CancellationToken>()), Times.Once);
+        authorization.Verify(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.ASSIGN", It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Test]
+    public async Task RoleAssignmentService_HumanRevocationDenialLeavesPersistedHistoryUnchanged()
+    {
+        var tenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+        var assignedAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity { UserId = targetUserId, Email = $"{suffix}@example.test", PasswordHash = "integration-test-hash" });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = tenantId });
+        context.RoleAssignments.Add(new AuthRoleAssignmentEntity
+        {
+            AssignmentId = assignmentId, UserId = targetUserId, TenantId = tenantId,
+            RoleId = Guid.Parse("20000000-0000-0000-0000-000000000001"),
+            AssignedByActorId = Guid.Parse("00000000-0000-0000-0000-000000000001"), AssignedAtUtc = assignedAt,
+            AssignmentReason = "Original grant"
+        });
+        await context.SaveChangesAsync();
+
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        authorization.Setup(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.REVOKE", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var service = new AuthRoleAssignmentService(context, new TestTenantContext(tenantId), new Mock<IClock>().Object, actorContext.Object, authorization.Object);
+
+        await Assert.ThrowsAsync<AuthAuthorizationDeniedException>(async () => await service.RevokeRoleAsync(assignmentId, "Unauthorized revoke"));
+        var persisted = await context.RoleAssignments.SingleAsync(value => value.AssignmentId == assignmentId);
+        Assert.That(persisted.RevokedAtUtc, Is.Null);
+        Assert.That(persisted.RevokedByActorId, Is.Null);
+        Assert.That(persisted.AssignedByActorId, Is.EqualTo(Guid.Parse("00000000-0000-0000-0000-000000000001")));
+        Assert.That(persisted.AssignedAtUtc, Is.EqualTo(assignedAt));
+        Assert.That(persisted.AssignmentReason, Is.EqualTo("Original grant"));
+    }
+
+    [Test]
+    public async Task RoleAssignmentService_HumanRevocationPersistsActorAndPreservesOriginalGrant()
+    {
+        var tenantId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var targetUserId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+        var assignedAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var revokedAt = DateTimeOffset.UtcNow;
+        await using var context = CreateContext(tenantId);
+        await PersistHumanActorWithMembershipAsync(context, actorId, tenantId);
+        var suffix = Guid.NewGuid().ToString("N");
+        context.Users.Add(new AuthUserEntity { UserId = targetUserId, Email = $"{suffix}@example.test", PasswordHash = "integration-test-hash" });
+        context.TenantMemberships.Add(new AuthTenantMembershipEntity { UserId = targetUserId, TenantId = tenantId });
+        context.RoleAssignments.Add(new AuthRoleAssignmentEntity
+        {
+            AssignmentId = assignmentId, UserId = targetUserId, TenantId = tenantId,
+            RoleId = Guid.Parse("20000000-0000-0000-0000-000000000001"),
+            AssignedByActorId = Guid.Parse("00000000-0000-0000-0000-000000000001"), AssignedAtUtc = assignedAt,
+            AssignmentReason = "Original grant"
+        });
+        await context.SaveChangesAsync();
+
+        var actorContext = new Mock<IAuthActorContext>(MockBehavior.Strict);
+        actorContext.Setup(value => value.ActorId).Returns(actorId);
+        var authorization = new Mock<IAuthAuthorizationService>(MockBehavior.Strict);
+        authorization.Setup(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.REVOKE", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var clock = new Mock<IClock>(MockBehavior.Strict);
+        clock.Setup(value => value.UtcNow).Returns(revokedAt);
+        var service = new AuthRoleAssignmentService(context, new TestTenantContext(tenantId), clock.Object, actorContext.Object, authorization.Object);
+
+        await service.RevokeRoleAsync(assignmentId, "Authorized HUMAN revoke");
+        var persisted = await context.RoleAssignments.SingleAsync(value => value.AssignmentId == assignmentId);
+        Assert.That(persisted.RevokedByActorId, Is.EqualTo(actorId));
+        Assert.That(persisted.RevokedAtUtc, Is.EqualTo(revokedAt));
+        Assert.That(persisted.RevocationReason, Is.EqualTo("Authorized HUMAN revoke"));
+        Assert.That(persisted.AssignedByActorId, Is.EqualTo(Guid.Parse("00000000-0000-0000-0000-000000000001")));
+        Assert.That(persisted.AssignedAtUtc, Is.EqualTo(assignedAt));
+        Assert.That(persisted.AssignmentReason, Is.EqualTo("Original grant"));
+        authorization.Verify(value => value.IsAuthorizedAsync(actorId, tenantId, "AUTH", "AUTH.ROLE_ASSIGNMENT.REVOKE", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     private static async Task<Guid> PersistServiceActorAsync(AuthDbContext context, bool isActive)
     {
         var actorId = Guid.NewGuid();
