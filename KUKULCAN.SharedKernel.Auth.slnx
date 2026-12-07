@@ -25,6 +25,11 @@
     <File Path="Documentation\Scripts\configure-database-macos.sh" />
     <File Path="Documentation\Scripts\Configure-Database-Windows.ps1" />
   </Folder>
+  <Folder Name="/Documentation/Scripts/Packaging/">
+    <File Path="Documentation\Scripts\Packaging\build-nuget-release.cmd" />
+    <File Path="Documentation\Scripts\Packaging\Build-NuGet-Release.ps1" />
+    <File Path="Documentation\Scripts\Packaging\build-nuget-release.sh" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
     <File Path="CHANGELOG.md" />
