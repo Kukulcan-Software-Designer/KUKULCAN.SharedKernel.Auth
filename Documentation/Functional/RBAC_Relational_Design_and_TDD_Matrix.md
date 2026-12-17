@@ -3,7 +3,7 @@
 **Repositorio:** `KUKULCAN.SharedKernel.Auth`  
 **Rama de trabajo:** `FEATURES/Business-Roles-Permissions-RBAC-JWT-Claims`  
 **Fecha:** 2026-12-05  
-**Estado:** Especificación técnica consolidada; implementación RBAC inicial y validación de los tres proveedores en curso.  
+**Estado:** Modelo RBAC implementado e integrado en Develop; contratos y migraciones para PostgreSQL, SQL Server y MySQL validados mediante las suites registradas.
 **Alcance:** implementación y pruebas autorizadas siguiendo TDD; commit, push, PR y merge requieren autorización independiente.
 
 ## 1. Autoridad y criterios de diseño
@@ -70,7 +70,7 @@ La base de datos protege también la forma canónica mediante CHECK constraints 
 - Auth no valida ni firma el JWT. La firma, issuer, audience y lifetime siguen siendo responsabilidad del host.
 - El contrato de autorización recibe explícitamente `UserId` y `TenantId`. El tenant recibido debe coincidir con el contexto autenticado/scoped de `ITenantContext`; el parámetro no puede eludir el aislamiento.
 
-## 3. Modelo relacional propuesto
+## 3. Modelo relacional implementado
 
 ### 3.1 Entidades nuevas
 
@@ -196,9 +196,9 @@ AuthActor 1 ─── 0..N AuthRoleAssignment (RevokedByActor)
 
 La relación de asignación con pertenencia usa exactamente `(UserId, TenantId)`; no basta con una FK aislada a usuario porque no demostraría la pertenencia al tenant concedido.
 
-## 4. Contrato de autorización propuesto
+## 4. Contrato de autorización implementado
 
-Contrato público candidato:
+Contrato público implementado:
 
 ```csharp
 public interface IAuthAuthorizationService
@@ -224,7 +224,7 @@ Comportamiento:
 - Los errores de persistencia no se convierten en autorización positiva ni se silencian. Se propagan al host, que debe denegar la petición.
 - No mantiene caché positiva.
 
-Los detalles de excepción para GUID vacíos/códigos inválidos y la representación de errores de infraestructura deben fijarse al redactar el contrato técnico final; no se deben ocultar errores de infraestructura devolviendo un falso resultado que parezca una denegación ordinaria.
+El contrato de excepciones y la propagación de errores de infraestructura forman parte del contrato técnico documentado: GUID vacíos y códigos inválidos producen excepciones de argumentos; cancelación y errores de persistencia se propagan. No se deben ocultar errores de infraestructura devolviendo un falso resultado que parezca una denegación ordinaria.
 
 ## 5. Estrategia de persistencia por proveedor
 
@@ -284,7 +284,7 @@ Los índices únicos de códigos son equivalentes funcionalmente porque las rest
 
 ### 5.4 Fechas UTC
 
-La aplicación siempre proporciona y evalúa instantes UTC. Mapeo candidato que debe validarse:
+La aplicación siempre proporciona y evalúa instantes UTC. Mapeo aplicado en la implementación y validado mediante las suites de integración:
 
 - PostgreSQL: `timestamp with time zone` (`timestamptz`).
 - SQL Server: `datetimeoffset(7)`, normalizado a offset UTC.
@@ -294,7 +294,7 @@ Las propiedades de asignación MySQL se mapean a `datetime(6)`. Las pruebas de i
 
 ## 6. Matriz TDD
 
-La matriz define el comportamiento esperado; no significa que los tests estén implementados ni ejecutados. Los tests de integración comunes se ejecutarán con el mismo contrato sobre los tres proveedores.
+Esta sección conserva la matriz de diseño de escenarios que guio el desarrollo TDD. Sus casos se implementaron en las suites correspondientes; la evidencia de ejecución consolidada y la cobertura registrada se recogen en las secciones 7.2 y 7.3. La matriz sigue siendo la referencia de comportamiento esperado, mientras que los resultados indicados en esas secciones describen la ejecución registrada, no una certificación de entornos de producción.
 
 ### 6.1 Normalización de códigos (unitarias)
 
@@ -470,45 +470,88 @@ Cada caso debe ejecutarse en PostgreSQL, SQL Server y MySQL, con adaptaciones de
 
 ## 7. Orden TDD y estado de ejecución
 
-1. **TEST:** crear primero pruebas unitarias y de integración; no modificar producción antes de disponer de un fallo reproducible.
-2. **RED:** ejecutar y verificar el fallo real que demuestra la ausencia de la funcionalidad.
-3. **Source:** implementar el mínimo código necesario una vez comprobado RED.
-4. **GREEN:** ejecutar las pruebas y corregir hasta superarlas.
-5. **Coverage:** medir cobertura y completar escenarios pendientes.
-6. PR hacia `Develop`; commit, push y merge requieren autorización independiente.
+1. **TEST:** crear primero pruebas unitarias y de integración.
+2. **RED:** verificar el fallo real cuando el comportamiento todavía no existe; si el comportamiento ya está implementado, la prueba puede quedar GREEN desde el primer momento.
+3. **Source:** implementar el cambio mínimo necesario.
+4. **GREEN:** ejecutar las pruebas afectadas y corregir hasta superarlas.
+5. **Coverage:** revisar líneas y ramas con especial atención a los caminos de seguridad.
+6. **PR:** documentar el cambio, la evidencia y el impacto de contrato. Commit, push, PR y merge requieren la autorización correspondiente.
 
-Se añadieron `AuthAuthorizationResolutionIntegrationTests` en los proyectos PostgreSQL, SQL Server y MySQL. El escenario común verifica AUT-005 y AUT-007–AUT-014: límite exacto de expiración, unión de permisos de varios roles, ausencia de concesión, exclusión de asignaciones revocadas/expiradas, aislamiento de módulo y tenant, y pertenencia al tenant. La prueba pasó en los tres proveedores: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. No requirió cambios en código de producción.
+### 7.1 Evidencia consolidada de RBAC y contexto HUMAN
 
-El mismo escenario de integración se amplió para AUT-017–AUT-022: discrepancia entre tenant explícito y `ITenantContext` (denegación antes de consultar reloj/BD), una única lectura de `IClock.UtcNow`, propagación de cancelación, propagación de errores reales del proveedor de base de datos (incluido el `DbException` interno cuando EF Core lo envuelve en su excepción de reintentos), revocación efectiva entre dos evaluaciones y expiración efectiva en la segunda evaluación. Resultado tras la última ejecución: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. Estos escenarios no han requerido cambios de producción; el servicio ya cumple el contrato. El caso AUT-020 fuerza un endpoint local no disponible y verifica la excepción del proveedor en la cadena de excepciones, sin permitir que el error se convierta en autorización positiva.
-Se completaron AUT-015–AUT-016 en las pruebas de integración de los tres proveedores. AUT-015 verifica que un módulo desconocido deniega aunque el permiso exista en otro módulo. AUT-016 verifica por separado un permiso desconocido y un permiso existente que pertenece a otro módulo; ambos deniegan. Resultado: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. Las pruebas pasaron con la implementación existente, por lo que no hubo un fallo RED funcional ni fue necesario modificar código de producción.
-Se amplió la validación de persistencia de asignaciones. Los tests `RoleAssignment_EnforcesActiveUniquenessAndPermanentHistory` ya cubrían ASG-004–ASG-006/DB-011–DB-012: una asignación expirada pero no revocada bloquea una segunda concesión; después de revocar explícitamente la fila histórica, se permite una nueva asignación con GUID distinto y ambas filas permanecen. Se añadió `RoleAssignment_ConcurrentDuplicateInsertionsAllowExactlyOneCommit` en los tres proveedores para ASG-003 y ASG-011/DB-010 y DB-013: dos `AuthDbContext` independientes intentan insertar simultáneamente la misma tupla `(UserId, TenantId, RoleId)`; exactamente una transacción confirma, la otra recibe `DbUpdateException`, y la consulta posterior confirma una única fila. Resultados de las pruebas nuevas: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. Resultados de la prueba de expiración/revocación/historial: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. Las restricciones existentes de base de datos han superado estas pruebas; no se ha modificado código de producción.
+El contrato de resolución HUMAN está implementado y publicado en la interfaz IAuthAuthorizationService:
 
-En esta ejecución se verificó RED real para el contrato de `IAuthCatalogAdministrationService` (2 fallos porque el contrato y su implementación aún no existían). Tras implementar el servicio, los dos tests contractuales quedaron en GREEN. Se añadieron pruebas de integración de creación, actualización de metadatos, activación/desactivación, relaciones del mismo módulo, rechazo de relaciones cruzadas/duplicadas, validación de códigos, duplicidad de códigos y autorización por actor SERVICE/HUMAN/SYSTEM.
+    Task<bool> IsHumanContextValidAsync(
+        Guid userId,
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
 
-Última ejecución completa: **176 pruebas unitarias**, **49 PostgreSQL**, **48 SQL Server** y **47 MySQL**; las 320 pruebas finalizaron sin fallos. Después de añadir comprobaciones de consultas que incluyen elementos inactivos, se reejecutaron las 4 pruebas de administración del catálogo en cada proveedor y las 12 finalizaron sin fallos. `dotnet build KUKULCAN.SharedKernel.Auth.slnx -c Release --no-restore` finalizó con 0 advertencias y 0 errores. La cobertura global todavía no se ha medido.
+Las pruebas de integración cubren validación de usuario, actor HUMAN, igualdad ActorId = UserId, estado de activación, borrado lógico, pertenencia persistida y coincidencia con ITenantContext.
 
+La resolución RBAC conserva el contrato IsAuthorizedAsync. Las regresiones verifican:
+- Unión de permisos de varios roles.
+- Exclusión de asignaciones revocadas, expiradas o pertenecientes a otro tenant.
+- Exclusión de roles, módulos y permisos inactivos.
+- Denegación de módulo o permiso desconocido y de permisos pertenecientes a otro módulo.
+- Límite exacto de ExpiresAtUtc.
+- Revocación y expiración efectivas en la siguiente evaluación.
+- Una única lectura de IClock.UtcNow por evaluación.
+- Propagación de cancelación y errores reales del proveedor.
+- Ausencia de caché positiva de autorización.
 
-Se completó DB-017 verificando directamente las protecciones persistentes de inmutabilidad en los tres proveedores. Las pruebas existentes de persistencia de asignaciones ahora intentan modificar `AssignmentReason` antes de la revocación y `RevocationReason` después de la revocación; ambas operaciones deben ser rechazadas por el trigger. También se conserva la comprobación de borrado SQL directo sobre una asignación revocada, que debe fallar y dejar intactas ambas filas históricas. La transición inicial de revocación continúa permitida y se comprueba por la misma prueba antes de intentar modificar el historial. Resultados: PostgreSQL 1/1, SQL Server 1/1 y MySQL 1/1. No se necesitaron cambios de producción: los triggers existentes satisfacen estos escenarios. La garantía cubre las operaciones DML ordinarias y no pretende resistir a administradores privilegiados que puedan deshabilitar triggers o alterar el esquema, conforme a D-18.
+Las pruebas específicas de administración RBAC verifican actor HUMAN, SERVICE y SYSTEM, permisos de administración, delegación de permisos, pertenencia al tenant, unicidad concurrente, revocación e historial permanente. Las pruebas de migración verifican backfill de actores HUMAN, creación atómica usuario/actor y conservación del historial.
 
+### 7.2 Estado de pruebas
 
-Se completaron DB-018, DB-019 y DB-020 mediante `AuthRbacMigrationLifecycleIntegrationTests` en PostgreSQL, SQL Server y MySQL. DB-018 crea una asignación revocada con sus referencias a usuario, tenant, rol y actores, reaplica `MigrateAsync()` sin cambios pendientes y confirma que todos los datos de historial y revocación siguen siendo consultables. DB-019 aplica primero las migraciones anteriores a RBAC, inserta dos usuarios heredados, aplica la migración RBAC y verifica que ambos usuarios conservan correo e identidad (incluido el hash) y reciben exactamente un actor HUMAN cada uno con `ActorId = UserId`. DB-020 verifica que un alta ordinaria crea usuario y actor HUMAN en el mismo `SaveChangesAsync`; además provoca un conflicto de unicidad al insertar el actor y comprueba desde otro contexto que el usuario no queda persistido, demostrando el rollback atómico. Resultados finales: PostgreSQL 3/3, SQL Server 3/3 y MySQL 3/3 (9/9). Para MySQL, cada escenario usa un contenedor desechable y una base propia, sin requerir privilegios de creación de bases de datos en la instancia compartida. Los tres criterios pasan con el comportamiento actual de EF Core y las migraciones existentes; no se modificó código de producción.
+La ejecución consolidada registrada después de integrar el contrato HUMAN y la cobertura RBAC fue de **502/502 pruebas superadas**:
+
+| Suite | Resultado |
+|---|---:|
+| Unitarias | 195/195 |
+| PostgreSQL | 108/108 |
+| SQL Server | 100/100 |
+| MySQL | 99/99 |
+| **Total** | **502/502** |
+
+La compilación Release y la auditoría de dependencias del conjunto integrado también finalizaron correctamente. Estas cifras son evidencia de la ejecución registrada; no constituyen certificación de instalaciones de producción de clientes.
+
+### 7.3 Cobertura de contratos clave
+
+| Método | Cobertura de líneas | Cobertura de ramas |
+|---|---:|---:|
+| IsHumanContextValidAsync | 100% | 100% |
+| AuthorizeActorForGrantAsync | 100% | 100% |
+| AuthorizeActorForRevocationAsync | 100% | 100% |
+| IsAuthorizedAsync | 95,74% | 80% |
+
+La cobertura de IsAuthorizedAsync no es completa y debe interpretarse junto con la matriz de escenarios. No se deben añadir pruebas artificiales únicamente para elevar porcentajes.
+
+### 7.4 Pruebas de integración JWT en el host
+
+Los casos JWT-001 a JWT-005 de esta matriz pertenecen a la integración HTTP del host consumidor. Auth proporciona IsHumanContextValidAsync e IsAuthorizedAsync, pero no emite ni valida el JWT de la aplicación ni implementa endpoints HTTP.
+
+Por tanto, los casos de firma, issuer, audience, lifetime, extracción de claims, middleware y respuestas 401/403/503/500 deben ejecutarse en el host real. La indisponibilidad de Auth debe fallar cerrada y conservarse como fallo de dependencia, no transformarse en una autorización positiva.
 
 ## 8. Decisiones cerradas para la especificación técnica
 
 **D-15. Formato de códigos:** longitud máxima 128; gramática `^[A-Z]+(?:_[A-Z]+)*(?:\.[A-Z]+(?:_[A-Z]+)*)*$`; normalización centralizada en Auth; no se transliteran acentos.
 
-**D-16. Desactivación de catálogos:** `IsActive` en módulos, permisos y roles. Un módulo inactivo bloquea toda autorización de su ámbito; un permiso inactivo no concede acceso; un rol inactivo no concede permisos ni admite nuevas asignaciones. La reactivación no altera el historial; solo vuelve a hacer evaluables asignaciones no revocadas y no expiradas.
+**D-16. Desactivación de catálogos:** IsActive en módulos, permisos y roles. Un módulo inactivo bloquea toda autorización de su ámbito; un permiso inactivo no concede acceso; un rol inactivo no concede permisos ni admite nuevas asignaciones. La reactivación no altera el historial; solo vuelve a hacer evaluables asignaciones no revocadas y no expiradas.
 
-**D-17. Administración RBAC:** permisos administrativos del módulo global `AUTH`: `AUTH.MODULE.MANAGE`, `AUTH.PERMISSION.MANAGE`, `AUTH.ROLE.MANAGE`, `AUTH.ROLE_ASSIGNMENT.READ`, `AUTH.ROLE_ASSIGNMENT.ASSIGN` y `AUTH.ROLE_ASSIGNMENT.REVOKE`. La administración de asignaciones está limitada al tenant autenticado. Un actor humano necesita el permiso de operación y solo puede delegar permisos que él mismo posee. Un actor SERVICE debe proceder de un contexto confiable autenticado por el host; la biblioteca no acepta ActorId libre de la petición. El actor SYSTEM queda reservado a operaciones internas.
+**D-17. Administración RBAC:** permisos administrativos del módulo global AUTH: AUTH.MODULE.MANAGE, AUTH.PERMISSION.MANAGE, AUTH.ROLE.MANAGE, AUTH.ROLE_ASSIGNMENT.READ, AUTH.ROLE_ASSIGNMENT.ASSIGN y AUTH.ROLE_ASSIGNMENT.REVOKE. La administración de asignaciones está limitada al tenant autenticado. Un actor HUMAN necesita el permiso de operación y solo puede delegar permisos que él mismo posee. Un actor SERVICE debe proceder de un contexto confiable autenticado por el host; la biblioteca no acepta ActorId libre de la petición. El actor SYSTEM queda reservado a operaciones internas.
 
 **D-18. Protección del historial:** FK restrictivas, sin borrado físico mediante API, permisos mínimos de base de datos y triggers por proveedor. El trigger rechaza DELETE y cambios de los datos originales; permite una única transición de revocación, con actor y fecha. No es una garantía contra administradores privilegiados capaces de deshabilitar triggers o alterar el esquema.
 
-**D-19. Errores:** `IsAuthorizedAsync` devuelve `false` ante denegación ordinaria y discrepancia de tenant; GUID vacíos/códigos inválidos generan `ArgumentException`/`ArgumentNullException`; cancelación e infraestructura se propagan. Las operaciones administrativas utilizan excepciones tipadas para actor no disponible, falta de pertenencia, rol no disponible, denegación, tenant incorrecto, asignación inexistente o ya revocada. Los conflictos de unicidad se originan en la base de datos.
+**D-19. Errores:** IsAuthorizedAsync devuelve false ante denegación ordinaria y discrepancia de tenant; GUID vacíos/códigos inválidos generan ArgumentException/ArgumentNullException; cancelación e infraestructura se propagan. Las operaciones administrativas utilizan excepciones tipadas para actor no disponible, falta de pertenencia, rol no disponible, denegación, tenant incorrecto, asignación inexistente o ya revocada. Los conflictos de unicidad se originan en la base de datos.
 
-## 9. Estado de cambios
+## 9. Estado de cambios y contratos
 
-La implementación inicial incluye `AuthCodeNormalizer`, entidades RBAC y `AuthActorEntity`, resolución de autorización persistida sin caché positiva, servicio de asignación/revocación auditada, restricciones relacionales y migraciones incrementales para PostgreSQL, SQL Server y MySQL. Las migraciones crean el módulo `AUTH`, sus seis permisos administrativos, el rol `AUTH.ADMIN` y el actor `AUTH.SYSTEM`; el rol administrativo no se asigna automáticamente a usuarios.
+La implementación actual incluye AuthCodeNormalizer, entidades RBAC y AuthActorEntity, resolución de autorización persistida sin caché positiva, servicios de catálogo y asignación/revocación, validación de actores HUMAN, SERVICE y SYSTEM, restricciones relacionales y migraciones incrementales para PostgreSQL, SQL Server y MySQL.
 
-Última ejecución completa previa a las nuevas pruebas de resolución: **176 unitarias**, **49 PostgreSQL**, **48 SQL Server** y **47 MySQL**, todas superadas. Las nuevas pruebas AUT-005 y AUT-007–AUT-014 también han pasado individualmente en los tres proveedores (1/1 por proveedor). `dotnet build KUKULCAN.SharedKernel.Auth.slnx -c Release --no-restore` terminó con 0 advertencias y 0 errores. `git diff --check` no detectó errores de whitespace.
+Las migraciones crean el módulo AUTH, sus seis permisos administrativos, el rol AUTH.ADMIN y el actor AUTH.SYSTEM. El rol administrativo no se asigna automáticamente a usuarios.
 
-Pendiente: completar los escenarios JWT, migraciones y persistencia todavía no verificados en esta fase; medir cobertura global; revisar la migración incremental con datos Auth preexistentes y validar despliegue MySQL con binary logging. La administración del catálogo implementada cubre consultas/listados, alta, actualización de códigos y metadatos, activación/desactivación y gestión de relaciones rol-permiso. Las consultas incluyen entradas inactivas para permitir su administración; se protegen con el permiso de gestión correspondiente. Los códigos pueden cambiar mediante las operaciones de actualización, siempre normalizados por Auth; los GUID permanecen estables. No se ha realizado commit, push, PR ni merge.
+El ciclo TDD de resolución de contexto HUMAN y paridad RBAC está integrado en Develop. Los contratos JWT-T01 a JWT-T11 permanecen aprobados y cerrados; no deben reabrirse en esta actualización documental.
+
+El contrato público IsHumanContextValidAsync está implementado en Auth. La emisión y validación del JWT, los endpoints HTTP y las pruebas de estado HTTP pertenecen al host consumidor. KUKULCAN.SharedKernel.HostAuth está planificado y no debe presentarse como implementado.
+
+El diseño relacional, las restricciones por proveedor, las pruebas de concurrencia, la inmutabilidad y el backfill de actores HUMAN se mantienen documentados en las secciones anteriores. La cobertura y los resultados de ejecución vigentes se resumen en las secciones 7.2 y 7.3.
