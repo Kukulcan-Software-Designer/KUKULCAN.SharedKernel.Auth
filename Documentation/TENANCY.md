@@ -1,82 +1,64 @@
 # Tenancy
 
-## Purpose
+## 1. Purpose
 
-Authentication tenancy has two separate concerns:
+Auth uses the tenant as an explicit authorization and persistence boundary. A user may belong to multiple tenants; the active tenant is selected by the consuming host and represented by the shared ITenantContext.
 
-1. determine whether the authenticated user can access the active tenant;
-2. return the complete set of memberships belonging to that user.
+## 2. Membership model
 
-These concerns must not be collapsed.
+AuthTenantMembershipEntity represents the persisted relationship between AuthUserEntity.UserId and TenantId. Role assignments reference this relationship so a role cannot be granted to a user in a tenant to which the user does not belong.
 
-## Membership Model
+Membership is authoritative persisted state. A tenant identifier supplied by a client is not sufficient proof of membership.
 
-`AuthTenantMembershipEntity` associates a local user with a tenant.
+## 3. Authentication contract
 
-The user/tenant pair forms the membership identity.
+Local and federated authentication resolve the internal UserId and preserve the complete membership collection. Auth checks that the user belongs to the active ITenantContext tenant. If not, the authentication result is Auth.NoTenantAccess.
 
-## Authentication Contract
+The selected tenant does not replace the other memberships. A user may switch tenant only through a new trusted tenant context and a fresh membership check.
 
-```text
-No permitted active-tenant access
-    -> Auth.NoTenantAccess
+## 4. HUMAN context validation
 
-Permitted active-tenant access
-    -> Success + ALL user memberships
-```
+IAuthAuthorizationService.IsHumanContextValidAsync(userId, tenantId) verifies:
 
-The active tenant is therefore an access condition, not a filter on the final authenticated-user membership collection.
+- Both GUIDs are non-empty.
+- tenantId equals ITenantContext.TenantId.
+- The user exists, is active and is not logically deleted.
+- A persisted actor exists, is HUMAN and active.
+- ActorId and actor.UserId both equal userId.
+- The user has a persisted membership in tenantId.
 
-## Tenant Query Filters
+An ordinary invalid context returns false. Empty identifiers are argument errors. Cancellation and database failures propagate.
 
-Normal persistence queries are subject to the tenant-aware filtering supplied by the shared Database infrastructure.
+## 5. RBAC tenant isolation
 
-Authentication stores have a deliberate exception when reconstructing a specific user's complete membership set.
+Role assignments are scoped by UserId + TenantId + RoleId. Authorization filters assignments by both UserId and TenantId. Assignments from another tenant never contribute permissions.
 
-The sequence is conceptually:
+The assignment service also requires the target user's membership in the current tenant. The supplied tenant must match ITenantContext. Human administrative actors must themselves belong to the current tenant.
 
-```text
-Find authentication identity
- -> retrieve complete memberships for that identity
- -> evaluate active-tenant access
- -> return success or Auth.NoTenantAccess
-```
+## 6. Tenant query filters and shared persistence
 
-The use of `IgnoreQueryFilters()` for complete membership reconstruction must not be interpreted as permission to query arbitrary users.
+AuthDbContext inherits the shared tenant-aware persistence pipeline from KukulcanDbContextBase. The exact filter and bypass semantics are governed by KUKULCAN.SharedKernel.Database; Auth adds its own explicit tenant predicates to security-sensitive operations.
 
-## Isolation
+Consumers must not bypass tenant filters or substitute an untrusted tenant context for protected operations.
 
-The membership collection returned by authentication belongs only to the resolved local user.
+## 7. Tenant switching
 
-Authentication must not:
+A tenant switch establishes a new authenticated context. The host must validate membership in the destination tenant, establish a new ITenantContext, and validate the HUMAN context before evaluating permissions. The old tenant's assignments and permissions must not be reused.
 
-- inherit another user's memberships;
-- treat membership in any tenant as active-tenant access;
-- discard non-active memberships after successful authentication.
+## 8. Failure behavior
 
-## Tenant Switching
+Tenant mismatch and missing membership result in a denial/invalid context. Infrastructure failures remain distinguishable and propagate to the host. The host must not turn an unavailable Auth database into a successful context or authorization decision.
 
-Changing the active tenant changes the access context. It does not mutate the persisted membership collection.
+## 9. Testing
 
-A user belonging to tenants A, B and C continues to have those memberships available after switching the active context among them.
+Tenant tests cover:
+- Users with multiple memberships.
+- Missing membership and wrong tenant.
+- Tenant context mismatch.
+- Cross-tenant assignment isolation.
+- Cross-tenant authorization denial.
+- Tenant switching and current-context revalidation.
+- HUMAN actor and user state checks.
+- Cancellation and provider failures.
 
-## Provider Independence
-
-Local credentials and Google, Microsoft and Apple identities converge on the same local-user membership model.
-
-Tenant behavior is therefore independent of the external identity provider.
-
-## Testing
-
-The three integration suites validate:
-
-- no membership;
-- active-tenant access;
-- denied active-tenant access;
-- complete membership retrieval;
-- tenant switching;
-- user isolation;
-- membership persistence;
-- local and federated authentication.
-
-Any change to the distinction between active-tenant access and complete membership enumeration must begin with a behavior test.
+See [JWT_HUMAN_INTEGRATION.md](JWT_HUMAN_INTEGRATION.md) and [RBAC_AND_AUTHORIZATION.md](RBAC_AND_AUTHORIZATION.md).

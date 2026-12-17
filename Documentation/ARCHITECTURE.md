@@ -1,103 +1,103 @@
 # KUKULCAN.SharedKernel.Auth Architecture
 
-## Purpose
+## 1. Purpose
 
-`KUKULCAN.SharedKernel.Auth` is a reusable authentication library for local and federated authentication in multi-tenant applications.
+KUKULCAN.SharedKernel.Auth is a reusable .NET 10 class library for internal identity, local and federated authentication, tenant membership, HUMAN context validation, RBAC and identity security auditing. It is not an HTTP host or a product-specific authentication API.
 
-It provides authentication behavior and persistence integration without becoming an HTTP API or application host.
+The wider ecosystem relationships are documented in [ECOSYSTEM_ARCHITECTURE.md](ECOSYSTEM_ARCHITECTURE.md). This document focuses on the Auth implementation boundary.
 
-## Responsibilities
+## 2. Responsibilities
 
-- Local email/password authentication.
-- Password hashing and verification.
-- Local user persistence.
-- Tenant membership resolution.
-- Federated identity linking.
-- Google, Microsoft and Apple credential validation.
-- Authentication result composition.
-- Authentication-specific persistence rules such as email canonicalization.
+Auth owns:
 
-The consuming application remains responsible for HTTP endpoints, access tokens and authorization policies.
+- Internal user and tenant-membership persistence.
+- Local password verification.
+- Google, Microsoft and Apple federated credential validation and identity resolution.
+- Permanent ownership of provider/subject pairs and link-period history.
+- HUMAN, SERVICE and SYSTEM persisted actor records.
+- HUMAN account lifecycle transitions.
+- Module, permission and business-role catalogs.
+- Tenant-scoped role assignment, revocation and history.
+- Current persisted permission evaluation.
+- HUMAN context validation for trusted hosts.
+- Identity audit events and Auth-specific persistence invariants.
 
-## Main Boundaries
+Auth does not own:
 
-```text
-Consuming application
-        |
-        v
-KUKULCAN.SharedKernel.Auth
-   |                 |
-   v                 v
-Shared Database   External IdPs
-   |
-   v
-SQL Server / PostgreSQL / MySQL
-```
+- HTTP endpoints, controllers, routes, middleware or HTTP status mapping.
+- Issuance or signing of a product access JWT.
+- Product-specific business rules or resource authorization.
+- Client-side actor type selection.
+- The internal implementation of SharedKernel, SharedKernel.Database, JsonEngine or I18N.
 
-Authentication persistence is built on `KUKULCAN.SharedKernel.Database`.
+## 3. Dependency boundaries
 
-## Authentication Flows
+The Auth project directly references KUKULCAN.SharedKernel and KUKULCAN.SharedKernel.Database. AuthDbContext derives from KukulcanDbContextBase and uses shared abstractions including ITenantContext, IClock and IDomainEventDispatcher.
 
-### Local
+The Auth project does not directly reference JsonEngine or I18N. HostAuth is planned as a separate ASP.NET Core project that will depend on Auth, never the reverse.
 
-```text
-Credentials
- -> LocalAuthenticationService
- -> LocalUserStore
- -> password verification
- -> active-tenant access check
- -> AuthenticatedUser
-```
+## 4. Main implementation areas
 
-### Federated
+| Area | Main contracts / implementation | Responsibility |
+|---|---|---|
+| Local authentication | LocalAuthenticationService, ILocalUserStore, IPasswordHasher | Validate local credentials and tenant access |
+| Federated authentication | FederatedAuthenticationService, IFederatedAuthenticationProvider, IFederatedCredentialValidator | Validate external credentials and resolve existing internal identity |
+| Federated identity management | IAuthFederatedIdentityManagementService | Link/unlink with permanent ownership and history |
+| User lifecycle | IAuthUserAdministrationService | Deactivate, reactivate, logically delete and restore HUMAN accounts |
+| Actor context | IAuthActorContext, AuthActorEntity | Resolve trusted operation actor |
+| Context and authorization | IAuthAuthorizationService | Validate HUMAN context and current RBAC permission |
+| Catalog administration | IAuthCatalogAdministrationService | Maintain modules, permissions, roles and relationships |
+| Role assignment | IAuthRoleAssignmentService | Grant, query and revoke tenant-scoped assignments |
+| Persistence | AuthDbContext and entity configurations | Persist Auth model and enforce invariants |
+| Migrations | Provider-specific migration projects | Deploy Auth schema to supported engines |
 
-```text
-Credential
- -> provider validator
- -> FederatedIdentity
- -> linked local user
- -> active-tenant access check
- -> AuthenticatedUser
-```
+## 5. Local authentication flow
 
-Provider validators own external credential validation. Authentication services own local identity resolution and tenant access.
+1. The host supplies the selected tenant through ITenantContext.
+2. LocalAuthenticationService validates the request and canonicalizes email.
+3. ILocalUserStore resolves the local account.
+4. IPasswordHasher verifies the supplied password.
+5. Auth checks account eligibility and membership in the active tenant.
+6. The result returns the internal identity and all memberships; password hashes are excluded.
 
-## Tenant Semantics
+The active tenant is a context check, not a filter that destroys other memberships.
 
-A successful authentication result contains **all memberships** of the authenticated user.
+## 6. Federated authentication flow
 
-The active tenant determines whether access is permitted; it does not reduce the returned membership collection to the active tenant.
+1. The provider adapter validates the external credential.
+2. The validator checks the applicable issuer, audience, lifetime, signature, signing key and algorithm policy.
+3. The provider subject is extracted from the validated credential.
+4. Auth resolves the persisted provider/subject ownership record.
+5. Unknown provider/subject pairs are rejected; no user is silently created or linked by email.
+6. Auth checks active-tenant membership and returns the internal identity.
 
-No active-tenant access results in `Auth.NoTenantAccess`.
+Provider identity keys are Google sub, Microsoft tid:oid, and Apple sub.
 
-## Persistence Boundary
+## 7. Identity linking boundary
 
-`AuthDbContext` derives from the shared database context and adds authentication-specific email canonicalization before persistence:
+The permanent ownership record maps provider + subject to one UserId. Link history records active periods. Unlinking closes a history period; it does not free the provider/subject pair for another account. The service uses a serializable transaction, uniqueness constraints and audit events. The host must enforce its recent-reauthentication policy before exposing link management.
 
-```text
-Added / Modified AuthUserEntity
- -> Trim()
- -> ToLowerInvariant()
- -> shared persistence pipeline
- -> database
-```
+## 8. Actor and user lifecycle
 
-Common auditing, soft-delete, immutability, domain-event and unit-of-work infrastructure is inherited from `KUKULCAN.SharedKernel.Database` where applicable.
+HUMAN actor identifiers equal their UserId. New Auth users receive their corresponding HUMAN actor during persistence. SERVICE actors are independently persisted and must be authenticated by the host. SYSTEM is reserved for internal operations.
 
-## Federated Identity
+Account activation, actor activation and logical deletion are distinct persisted controls. Restoration returns the account in a disabled state.
 
-Provider-specific stable subjects are persisted rather than using email as the external identity key:
+## 9. Tenant and authorization flow
 
-| Provider  | Subject   |
-|-----------|-----------|
-| Google    | `sub`     |
-| Microsoft | `tid:oid` |
-| Apple     | `sub`     |
+The host validates its token and establishes trusted UserId and TenantId. Auth then:
+- Validates the HUMAN identity with IsHumanContextValidAsync.
+- Evaluates the requested permission with IsAuthorizedAsync.
+- Reads current persisted assignments, roles and permissions.
+- Denies on invalid context or missing permission.
+- Propagates cancellation and infrastructure failures.
 
-Microsoft therefore keeps the external object identity tenant-qualified.
+No positive authorization cache is used. Revocation and expiry affect the next evaluation.
 
-## Security Boundary
+## 10. Consuming-host responsibilities
 
-Authentication establishes identity and active-tenant access. It does not replace application authorization.
+The host validates JWT signature, issuer, audience, lifetime and required claims; constructs trusted tenant/actor context; calls Auth; maps typed results to HTTP; and protects endpoints. The host must preserve the difference between authentication failure, authorization denial, dependency unavailability and unexpected server failure.
 
-Credential validation must verify issuer, audience, lifetime, signature and supported algorithms before accepting an external identity.
+## 11. Further detail
+
+See [JWT_HUMAN_INTEGRATION.md](JWT_HUMAN_INTEGRATION.md), [RBAC_AND_AUTHORIZATION.md](RBAC_AND_AUTHORIZATION.md), [IDENTITY_AND_AUTHENTICATION.md](IDENTITY_AND_AUTHENTICATION.md), [FEDERATED_IDENTITY_MANAGEMENT.md](FEDERATED_IDENTITY_MANAGEMENT.md), and [PUBLIC_API_AND_ERROR_CONTRACTS.md](PUBLIC_API_AND_ERROR_CONTRACTS.md).

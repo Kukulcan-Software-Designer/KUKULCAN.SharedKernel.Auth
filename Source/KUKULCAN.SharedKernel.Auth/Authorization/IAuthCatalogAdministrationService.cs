@@ -17,21 +17,21 @@ public interface IAuthCatalogAdministrationService
 
     /// <summary>Creates a shared functional module.</summary>
     Task<Guid> CreateModuleAsync(string code, string name, string? description = null, CancellationToken cancellationToken = default);
-    /// <summary>Updates a module's display metadata without changing its code.</summary>
+    /// <summary>Updates a module's code and display metadata while preserving its identifier.</summary>
     Task UpdateModuleAsync(Guid moduleId, string code, string name, string? description = null, CancellationToken cancellationToken = default);
     /// <summary>Activates or deactivates a module.</summary>
     Task SetModuleActiveAsync(Guid moduleId, bool isActive, CancellationToken cancellationToken = default);
 
     /// <summary>Creates a permission inside a module.</summary>
     Task<Guid> CreatePermissionAsync(Guid moduleId, string code, string name, string? description = null, CancellationToken cancellationToken = default);
-    /// <summary>Updates a permission's display metadata without changing its code or module.</summary>
+    /// <summary>Updates a permission's code and display metadata while preserving its identifier and module.</summary>
     Task UpdatePermissionAsync(Guid permissionId, string code, string name, string? description = null, CancellationToken cancellationToken = default);
     /// <summary>Activates or deactivates a permission.</summary>
     Task SetPermissionActiveAsync(Guid permissionId, bool isActive, CancellationToken cancellationToken = default);
 
     /// <summary>Creates a business role inside a module.</summary>
     Task<Guid> CreateRoleAsync(Guid moduleId, string code, string name, string? description = null, CancellationToken cancellationToken = default);
-    /// <summary>Updates a role's display metadata without changing its code or module.</summary>
+    /// <summary>Updates a role's code and display metadata while preserving its identifier and module.</summary>
     Task UpdateRoleAsync(Guid roleId, string code, string name, string? description = null, CancellationToken cancellationToken = default);
     /// <summary>Activates or deactivates a role.</summary>
     Task SetRoleActiveAsync(Guid roleId, bool isActive, CancellationToken cancellationToken = default);
