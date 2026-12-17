@@ -1,45 +1,55 @@
 # Auditing
 
-## Scope
+## 1. Scope
 
-Authentication uses the auditing infrastructure supplied by `KUKULCAN.SharedKernel.Database`.
+Auth records the actor and outcome of security-sensitive identity and authorization administration. Audit data is separate from application diagnostic logs and must not contain credentials or bearer tokens.
 
-This document describes the authentication-specific boundary; the complete interceptor contract belongs to the Database repository.
+## 2. Audit actor
 
-## Authentication Entities
+AuthActorEntity represents HUMAN, SERVICE or SYSTEM. IAuthActorContext supplies the trusted ActorId for an operation. The host must derive it from authenticated infrastructure, never from a client-controlled request field.
 
-Authentication entities participate in shared auditing when they implement the corresponding shared audit contract.
+For HUMAN, ActorId = UserId and the persisted actor must be active. SERVICE has its own persisted actor identifier. SYSTEM is reserved for internal operations.
 
-The authentication package does not duplicate the auditing interceptor or timestamp policy.
+## 3. Identity audit events
 
-## Persistence Flow
+AuthIdentityAuditEventEntity stores:
+- EventId.
+- Optional UserId and ActorId when resolved.
+- Operation and result.
+- OccurredAtUtc.
+- Optional provider.
+- CorrelationId.
+- Optional reason/classification.
 
-```text
-AuthDbContext
- -> shared database persistence pipeline
- -> auditing infrastructure
- -> EF Core
- -> relational database
-```
+Events are append-only. They are inserted in the same transaction as the state transition where the operation requires atomic audit evidence.
 
-Authentication-specific email canonicalization occurs before delegation to the shared persistence pipeline.
+## 4. Audited operations
 
-## Responsibilities
+The Auth implementation records identity-management events including federated identity linking and unlinking and HUMAN user lifecycle operations. Controlled rejected outcomes are recorded where the operation contract requires it.
 
-The Auth package is responsible for:
+Role assignment history is also auditable through AuthRoleAssignmentEntity: the granting actor and timestamp, optional reason, revoking actor and timestamp, and optional revocation reason are persisted with the assignment record.
 
-- preserving authentication entity state;
-- canonicalizing local-user email values;
-- delegating common auditing behavior to the shared infrastructure.
+## 5. Atomicity and failure
 
-The Database package is responsible for:
+A successful state change must not be committed without its corresponding required audit record. Audit insertion must not independently claim success when the business operation rolls back.
 
-- audit timestamp semantics;
-- clock abstraction;
-- audit interceptor behavior.
+If the audit write fails, the operation must fail rather than report success. Infrastructure exceptions remain visible to the host.
 
-## Testing
+## 6. Data minimization
 
-Authentication integration tests verify persisted authentication state against all supported relational test providers.
+Never persist or log:
+- Plain-text passwords.
+- Password hashes in audit payloads.
+- Federated access/ID tokens or raw provider credentials.
+- Application bearer JWTs or signing keys.
+- Unnecessary personal profile data.
 
-Auditing behavior inherited from the database package is tested there and should not be duplicated here unless authentication introduces an additional observable audit contract.
+Audit reasons should be short, operationally useful, and validated against the field length constraints.
+
+## 7. Retention and access
+
+Audit history is retained as part of the Auth security record. Access to audit data must be restricted by database privileges and consuming-host authorization. Retention, archival and regulatory deletion policies must be defined by the product/data owner without breaking required integrity and legal obligations.
+
+## 8. Testing
+
+Tests verify actor attribution, UTC timestamps, success/rejection results, atomicity with state changes, append-only behavior, and absence of secrets in audit payloads. See [IMMUTABILITY.md](IMMUTABILITY.md).

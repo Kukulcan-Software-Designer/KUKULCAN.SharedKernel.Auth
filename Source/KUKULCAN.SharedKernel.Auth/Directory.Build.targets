@@ -23,18 +23,17 @@
         <RepositoryUrl>https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Auth</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <Description>
-            This release extends KUKULCAN.SharedKernel.Auth beyond version 1.1.8 by introducing additional security hardening, database connectivity protections, and persistence consistency improvements.
-            The changes are intended to strengthen the security boundaries between database operations, prevent insecure connection configurations, improve credential handling, and ensure consistent behavior across PostgreSQL, Microsoft SQL Server, and MySQL.
-            The release addresses the following areas:
+            Version 1.2.0 builds on KUKULCAN.SharedKernel.Auth 1.1.9 by completing the approved HUMAN identity-context resolution contract and strengthening role-based authorization safeguards.
+            This release adds the public IsHumanContextValidAsync contract so consuming hosts can verify a HUMAN user's persisted identity and membership in the requested tenant. It enforces the approved HUMAN identity invariant that the actor identifier is the user identifier, and ensures that context resolution relies on persisted authentication and tenant data rather than client-supplied actor-type claims.
+            The release also strengthens HUMAN authorization checks for role grants and revocations, including validation of persisted actor state, and adds provider-level regression coverage to protect existing authorization behavior across PostgreSQL, Microsoft SQL Server, and MySQL.
+            In addition, the cryptography dependency is pinned to a patched version to address the reported security advisory. The changes include:
+            - HUMAN context resolution: expose a stable public contract for validating a user's persisted HUMAN context and tenant membership.
+            - Identity integrity: enforce the approved UserId and ActorId relationship for HUMAN actors and reject invalid or inactive persisted contexts.
+            - RBAC authorization: validate HUMAN actors before role grants and revocations without changing the established IsAuthorizedAsync contract.
+            - Cross-provider regression testing: expand automated coverage for HUMAN context resolution and RBAC authorization across all supported database providers.
+            - Dependency security: update the cryptography dependency to a patched release to remediate the identified vulnerability.
 
-            - Database connection security: enforce encrypted connections and proper server certificate validation to prevent insecure connections and server impersonation.
-            - Database privilege separation: distinguish migration privileges from runtime execution privileges, following the principle of least privilege.
-            - Windows authentication and credentials: improve secure handling of Windows-based database credentials.
-            - Exception sanitization: prevent sensitive information, connection details, and internal implementation data from being exposed through application errors.
-            - UTC consistency: correct DB-014 to ensure consistent UTC date and time handling across supported database providers.
-            - Documentation: update technical and functional documentation to reflect the approved security requirements and implementation contracts.
-
-            These improvements strengthen the security, reliability, and cross-provider consistency of KUKULCAN.SharedKernel.Auth while preserving its existing authentication, authorization, RBAC, and multi-tenant capabilities.
+            These changes provide consuming applications with a reliable Auth-side context-validation boundary, improve HUMAN RBAC integrity, and reduce regression and dependency-security risks while retaining the existing authentication, authorization, multi-tenant, and database-provider capabilities delivered in version 1.1.9.
         </Description>
     </PropertyGroup>
 

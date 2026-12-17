@@ -1,45 +1,36 @@
 # Domain Events
 
-## Scope
+## 1. Scope and ownership
 
-Authentication entities participate in the domain-event infrastructure supplied by `KUKULCAN.SharedKernel.Database` where the corresponding shared contract is implemented.
+Auth participates in the domain-event infrastructure supplied by KUKULCAN.SharedKernel.Database. AuthDbContext receives IDomainEventDispatcher and derives from KukulcanDbContextBase.
 
-The Auth package does not introduce a second event-dispatch mechanism.
+Auth does not introduce a second event-dispatch mechanism. The common dispatch implementation, ordering and delivery guarantees are owned by the shared database/domain-event components.
 
-## Persistence Relationship
+## 2. Persistence relationship
 
-Domain events are dispatched through the shared persistence pipeline after the database persistence operation succeeds.
+The Auth persistence path is:
 
-Authentication-specific state preparation, such as email canonicalization, occurs before the shared pipeline is invoked.
+1. Apply Auth-specific preparation and validation.
+2. Delegate to KukulcanDbContextBase.
+3. Execute the shared persistence pipeline and EF Core save.
+4. Dispatch eligible domain events according to the shared pipeline contract.
 
-```text
-AuthDbContext
- -> authentication state preparation
- -> shared persistence pipeline
- -> successful persistence
- -> domain-event dispatch
-```
+The common event dispatcher must not report a persisted state transition before the underlying persistence operation succeeds.
 
-## Authentication Events
+## 3. Auth domain concepts
 
-Authentication domain events should represent meaningful state transitions rather than persistence implementation details.
+Auth entities represent user, membership, federated identity, role assignment, actor and catalog state. A domain event should represent a meaningful domain transition rather than merely mirror a database row update.
 
-Examples of suitable event concepts include:
+Potential event concepts include user lifecycle transitions, membership changes and federated identity link changes. This list is conceptual: consumers must not assume a named public event type exists unless it is exposed by the package API.
 
-- user created;
-- tenant membership added or removed;
-- federated identity linked or unlinked.
+Identity audit events are persisted security records and are not interchangeable with domain-event dispatch. Audit records capture who performed an operation and its outcome; domain events communicate a domain transition to interested components.
 
-The exact event contract belongs to the authentication domain model and must not be inferred from database row changes alone.
+## 4. Failure semantics
 
-## Failure Semantics
+The Auth layer delegates dispatcher failure semantics to KUKULCAN.SharedKernel.Database. Consumers must preserve the shared contract and must not assume that a failed persistence or dispatch operation succeeded.
 
-An event must not be treated as successfully persisted before the underlying persistence operation succeeds.
+Security-critical audit writes described in AUDITING.md are transactionally coordinated with their state changes and remain distinct from the general domain-event pipeline.
 
-Failure behavior, dispatcher ordering and common event infrastructure are inherited from `KUKULCAN.SharedKernel.Database`.
+## 5. Testing responsibility
 
-## Testing
-
-Authentication tests should verify an event only when the event itself is part of the public authentication contract.
-
-Generic dispatch mechanics belong to the Database repository's test suite.
+Auth tests verify Auth-specific event publication only where a public Auth event contract exists. Generic dispatch mechanics and cross-cutting event guarantees belong to the shared database/domain-event test suites.

@@ -1,115 +1,124 @@
 # Persistence Pipeline
 
-## Overview
+## 1. Overview
 
-`AuthDbContext` derives from the persistence infrastructure in `KUKULCAN.SharedKernel.Database`.
+AuthDbContext derives from KukulcanDbContextBase in KUKULCAN.SharedKernel.Database. The base class and shared pipeline own common persistence behavior; Auth adds identity, authorization and historical-integrity rules.
 
-Its authentication-specific responsibility is email canonicalization.
+AuthDbContext receives:
+- KukulcanDatabaseOptions.
+- ITenantContext.
+- IClock.
+- IDomainEventDispatcher.
+- Optional SlowQueryInterceptor.
 
-```text
-AuthDbContext.SaveChanges*
-      |
-      v
-Canonicalize AuthUserEntity.Email
-      |
-      v
-KukulcanDbContextBase
-      |
-      v
-Shared interceptors
-      |
-      v
-EF Core
-      |
-      v
-SQL Server / PostgreSQL / MySQL
-```
+The Auth library does not introduce a parallel generic repository or unit-of-work framework.
 
-## Email Canonicalization
+## 2. Auth persistence model
 
-For Added and Modified `AuthUserEntity` entries:
+AuthDbContext exposes DbSets for:
 
-```csharp
-Email = Email.Trim().ToLowerInvariant();
-```
+- Users.
+- TenantMemberships.
+- FederatedIdentities.
+- FederatedIdentityLinks.
+- Modules.
+- Permissions.
+- BusinessRoles.
+- BusinessRolePermissions.
+- RoleAssignments.
+- Actors.
+- IdentityAuditEvents.
 
-This is applied for synchronous and asynchronous save paths.
+Tenant itself is not owned by Auth. TenantId is a reference to the tenant identity owned by the consuming application.
 
-## SaveChanges Overloads
+## 3. SaveChanges processing
 
-Authentication overrides the relevant synchronous and asynchronous `SaveChanges` overloads and delegates persistence to the shared base context after canonicalization.
+Auth overrides synchronous and asynchronous SaveChanges paths. Before delegating to the shared base pipeline, it applies Auth-specific invariants:
 
-Cancellation tokens are passed through to the asynchronous EF Core pipeline.
+1. Canonicalize changed AuthUserEntity.Email values using Trim and ToLowerInvariant.
+2. Normalize module, permission and business-role codes through AuthCodeNormalizer.
+3. Create a HUMAN actor for each newly added Auth user when no actor has been attached; ActorId and UserId are equal.
+4. Reject modifications or deletions of identity audit events.
+5. Reject modifications or deletions of permanent federated identity ownership.
+6. Reject deletion of federated link-history rows and permit only the one-way update that sets UnlinkedAtUtc from null to a value.
+7. Delegate to KukulcanDbContextBase and the shared EF Core persistence pipeline.
 
-## Shared Pipeline
+Synchronous and asynchronous overloads apply the same invariants. Cancellation tokens are passed through to the asynchronous pipeline.
 
-After authentication-specific preparation, common infrastructure remains owned by `KUKULCAN.SharedKernel.Database`.
+## 4. Pipeline boundary
 
-Depending on the entity and implemented contracts this includes:
+    AuthDbContext.SaveChanges / SaveChangesAsync
+        |
+        +-- Auth email and code normalization
+        |
+        +-- HUMAN actor creation
+        |
+        +-- append-only and one-way history checks
+        |
+        v
+    KukulcanDbContextBase
+        |
+        +-- shared persistence abstractions/interceptors
+        +-- tenant-aware behavior
+        +-- shared audit/immutability/domain-event facilities
+        |
+        v
+    EF Core provider
+        |
+        v
+    PostgreSQL / SQL Server / MySQL
 
-- auditing;
-- soft delete;
-- immutability;
-- domain-event dispatch;
-- tenant-aware query/model behavior;
-- transaction and unit-of-work infrastructure.
+The exact cross-cutting implementation and ordering are owned by KUKULCAN.SharedKernel.Database. Auth documentation describes only the Auth-specific extension points.
 
-Auth does not duplicate those concerns.
+## 5. Email and catalog normalization
 
-## Tenant Query Filters
+For changed user rows:
 
-Authentication stores deliberately distinguish normal tenant-scoped queries from complete membership reconstruction.
+    Email = Email.Trim().ToLowerInvariant();
 
-A query that reconstructs all memberships for a known authenticated identity may use `IgnoreQueryFilters()` because the authentication contract requires all memberships.
+For module, permission and role codes, AuthCodeNormalizer enforces the canonical uppercase ASCII grammar and a maximum length of 128 characters. Invalid input is rejected before persistence.
 
-This is not a general tenant-isolation bypass.
+Normalization is applied at the persistence boundary as well as by the catalog service, preventing alternate entry paths from storing non-canonical values.
 
-## Persistence Invariants
+## 6. HUMAN actor creation
 
-Authentication persistence includes:
+When a new AuthUserEntity is added and no actor is attached, AuthDbContext creates an AuthActorEntity with:
+- ActorId = UserId.
+- UserId = UserId.
+- ActorType = HUMAN.
+- Active state.
+- Stable generated actor code.
 
-- unique local-user email;
-- composite user/tenant membership identity;
-- composite provider/subject federated identity;
-- required relationships and foreign keys;
-- cascade behavior defined by the entity configuration.
+User and actor are persisted through the same SaveChanges operation. The database enforces at most one HUMAN actor per UserId.
 
-## Testing
+## 7. Tenant behavior
 
-The unit suite validates deterministic authentication behavior.
+Auth relies on ITenantContext and the common database tenant-aware pipeline. Security-sensitive operations also include explicit tenant predicates and validate membership.
 
-The PostgreSQL, SQL Server and MySQL suites validate the real persistence pipeline, relational constraints, tenant behavior and email canonicalization.
+Some authentication flows must reconstruct all memberships for a known internal identity. Such complete-membership retrieval is a deliberate authentication requirement and must not be generalized into an arbitrary tenant-filter bypass.
 
-## EF Core Migrations
+## 8. Relational invariants
 
-Migrations are part of the persistence deployment boundary, not the domain model itself. The main Auth assembly contains the EF model; provider-specific migration packages contain the generated migration history and design-time factories.
+The model and provider migrations enforce:
+- Unique canonical user email.
+- User/tenant membership relationships.
+- Permanent provider/subject ownership.
+- One active federated link period per provider/subject.
+- Role-permission relationships within one module.
+- Role assignments referencing a valid user/tenant membership.
+- At most one non-revoked assignment for a user/tenant/role tuple.
+- Paired revocation actor and timestamp.
+- Actor/user relationships and HUMAN uniqueness.
+- Append-only identity audit and permanent history.
 
-The current Auth persistence model contains only the concepts owned by the module:
+## 9. Provider schema behavior
 
-```text
-Users
-TenantMemberships
-FederatedIdentities
-```
+PostgreSQL and SQL Server use the Auth schema. MySQL stores the Auth tables in the configured database because MySQL schemas are databases; the model does not add a separate Auth schema.
 
-There is intentionally no Tenant catalog table. `TenantMemberships.TenantId` remains an identifier reference to the tenant owned by the consuming application.
+The main Auth project contains the EF model. Separate migration projects contain provider-specific migrations, design-time factories and snapshots.
 
-For PostgreSQL and SQL Server, these tables use the explicit `Auth` database schema:
+## 10. Testing
 
-```text
-Auth.Users
-Auth.TenantMemberships
-Auth.FederatedIdentities
-```
+The three real-provider integration suites verify normalization, actor creation, relational constraints, concurrent uniqueness, historical immutability, UTC round-trips, migration lifecycle and tenant isolation. A passing test on one provider is not evidence that the other providers behave identically.
 
-The `MoveTablesToAuthSchema` migration moves the previously deployed tables from the provider default schema into `Auth`.
-
-MySQL treats schemas as databases. To keep the configured database unchanged, the MySQL model does not apply a separate `Auth` schema and the tables remain in the configured database.
-
-Pending migrations can be applied by a consuming application with:
-
-```csharp
-await dbContext.Database.MigrateAsync(cancellationToken);
-```
-
-See [MIGRATIONS.md](MIGRATIONS.md) for provider-specific design-time commands.
+See [MIGRATIONS.md](MIGRATIONS.md), [DATABASE_COMPATIBILITY.md](DATABASE_COMPATIBILITY.md) and [IMMUTABILITY.md](IMMUTABILITY.md).
