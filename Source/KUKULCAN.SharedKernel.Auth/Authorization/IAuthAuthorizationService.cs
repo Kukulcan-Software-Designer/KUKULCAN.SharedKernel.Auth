@@ -16,4 +16,14 @@ public interface IAuthAuthorizationService
         string moduleCode,
         string permissionCode,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Determines whether a HUMAN user and tenant still form a valid authenticated context.</summary>
+    /// <param name="userId">The authenticated internal user identifier.</param>
+    /// <param name="tenantId">The authenticated active tenant identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>True when the active HUMAN user has an active membership in the trusted tenant context.</returns>
+    Task<bool> IsHumanContextValidAsync(
+        Guid userId,
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
 }

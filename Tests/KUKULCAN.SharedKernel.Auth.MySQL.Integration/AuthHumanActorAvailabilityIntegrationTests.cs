@@ -385,6 +385,107 @@ public sealed class AuthHumanActorAvailabilityIntegrationTests
         await context.SaveChangesAsync();
     }
 
+    [Test]
+    public async Task Authorization_ValidatesHumanContextWithoutRequiringRbacAssignments()
+    {
+        var tenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        var validUserId = Guid.NewGuid();
+        var inactiveUserId = Guid.NewGuid();
+        var deletedUserId = Guid.NewGuid();
+        var disabledActorUserId = Guid.NewGuid();
+        var noMembershipUserId = Guid.NewGuid();
+        await using var context = CreateContext(tenantId);
+
+        context.Users.AddRange(
+            new AuthUserEntity
+            {
+                UserId = validUserId,
+                Email = $"{Guid.NewGuid():N}@human-context.test",
+                Actor = new AuthActorEntity
+                {
+                    ActorId = validUserId,
+                    UserId = validUserId,
+                    ActorType = AuthActorType.Human,
+                    Code = $"HUMAN_{Guid.NewGuid():N}"
+                }
+            },
+            new AuthUserEntity
+            {
+                UserId = inactiveUserId,
+                Email = $"{Guid.NewGuid():N}@human-context.test",
+                IsActive = false,
+                Actor = new AuthActorEntity
+                {
+                    ActorId = inactiveUserId,
+                    UserId = inactiveUserId,
+                    ActorType = AuthActorType.Human,
+                    Code = $"HUMAN_{Guid.NewGuid():N}"
+                }
+            },
+            new AuthUserEntity
+            {
+                UserId = deletedUserId,
+                Email = $"{Guid.NewGuid():N}@human-context.test",
+                DeletedAtUtc = DateTimeOffset.UtcNow,
+                Actor = new AuthActorEntity
+                {
+                    ActorId = deletedUserId,
+                    UserId = deletedUserId,
+                    ActorType = AuthActorType.Human,
+                    Code = $"HUMAN_{Guid.NewGuid():N}"
+                }
+            },
+            new AuthUserEntity
+            {
+                UserId = noMembershipUserId,
+                Email = $"{Guid.NewGuid():N}@human-context.test"
+            },
+            new AuthUserEntity
+            {
+                UserId = disabledActorUserId,
+                Email = $"{Guid.NewGuid():N}@human-context.test",
+                Actor = new AuthActorEntity
+                {
+                    ActorId = disabledActorUserId,
+                    UserId = disabledActorUserId,
+                    ActorType = AuthActorType.Human,
+                    Code = $"HUMAN_{Guid.NewGuid():N}",
+                    IsActive = false
+                }
+            });
+        context.TenantMemberships.AddRange(
+            new AuthTenantMembershipEntity { UserId = validUserId, TenantId = tenantId },
+            new AuthTenantMembershipEntity { UserId = inactiveUserId, TenantId = tenantId },
+            new AuthTenantMembershipEntity { UserId = deletedUserId, TenantId = tenantId },
+            new AuthTenantMembershipEntity { UserId = disabledActorUserId, TenantId = tenantId });
+        await context.SaveChangesAsync();
+
+        var service = new AuthAuthorizationService(
+            context,
+            new TestTenantContext(tenantId),
+            new Mock<IClock>(MockBehavior.Strict).Object);
+
+        Assert.That(await service.IsHumanContextValidAsync(validUserId, tenantId), Is.True,
+            "A valid HUMAN identity with tenant membership must resolve even without any RBAC role or permission.");
+        Assert.That(await service.IsHumanContextValidAsync(inactiveUserId, tenantId), Is.False);
+        Assert.That(await service.IsHumanContextValidAsync(deletedUserId, tenantId), Is.False);
+        Assert.That(await service.IsHumanContextValidAsync(disabledActorUserId, tenantId), Is.False);
+        Assert.That(await service.IsHumanContextValidAsync(noMembershipUserId, tenantId), Is.False);
+        Assert.That(await service.IsHumanContextValidAsync(validUserId, otherTenantId), Is.False,
+            "A tenant different from the trusted context must be rejected.");
+
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await service.IsHumanContextValidAsync(Guid.Empty, tenantId));
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await service.IsHumanContextValidAsync(validUserId, Guid.Empty));
+
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await service.IsHumanContextValidAsync(validUserId, tenantId, cancellation.Token));
+    }
+
     private AuthDbContext CreateContext(Guid tenantId) => new(
         Options.Create(new KukulcanDatabaseOptions
         {
