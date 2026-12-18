@@ -119,7 +119,7 @@ JsonEngine and I18N may be consumed by the wider product architecture, but are n
 
 ## 5. Trust boundaries
 
-1. Auth supports local password authentication only. The supplied password is verified against the persisted local password hash; no external identity provider is trusted or called.
+1. Auth validates locally supplied credentials against the persisted password hash.
 2. A client-supplied email address or tenant identifier does not establish account ownership or tenant membership.
 3. The host is responsible for authenticating the HTTP request and constructing trusted tenant and actor context.
 4. Auth resolves identity, membership, actor, and authorization state from persisted records.

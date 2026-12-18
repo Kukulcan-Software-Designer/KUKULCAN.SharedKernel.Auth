@@ -56,10 +56,9 @@ The initial deployment model remains one HostAuth deployment and security config
 5. The tenant context must be resolved from a trusted source before invoking tenant-scoped Auth operations.
 6. No client-supplied actor identifier or actor-type value is authoritative.
 7. No role or permission claim grants access.
-10. Authentication is local-only; external identity-provider validation and account linking are outside Auth 2.0.0.
 8. Authentication and authorization fail closed when required security infrastructure is unavailable.
 9. Public authentication failures must not disclose whether an account or account exists.
-11. No refresh-token or advanced session-management behavior is introduced in this phase.
+10. No refresh-token or advanced session-management behavior is introduced in this phase.
 
 ## 4. Proposed HTTP surface
 
@@ -80,7 +79,6 @@ The following operations are deliberately not included:
 - SERVICE or SYSTEM token issuance.
 - Account registration.
 - Password reset/change workflows.
-- External identity-provider linking endpoints.
 - User, role, permission, catalog, or assignment administration endpoints.
 - A logout endpoint that would imply server-side invalidation of otherwise stateless access tokens.
 
@@ -325,7 +323,6 @@ The initial HUMAN HTTP contract does not implement:
 - Refresh tokens, long-lived sessions, session revocation, or token introspection.
 - Product business APIs.
 - User registration, password reset, or user lifecycle administration.
-- External identity-provider linking endpoints.
 - RBAC catalog or assignment administration endpoints.
 - Shared multi-product token issuance.
 - Positive RBAC caching or authorization decisions based solely on JWT claims.

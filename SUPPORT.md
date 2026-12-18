@@ -37,7 +37,7 @@ New behavior should normally be specified with an executable test before product
 
 ## Out of Scope
 
-Auth 2.0.0 does not implement federated authentication, external identity-provider validation, external account linking or third-party identity-provider administration. It also does not provide application-specific business rules, application-specific user-management workflows, database administration, unrelated ASP.NET Core configuration or general C#/.NET troubleshooting.
+Auth does not provide application-specific business rules, application-specific user-management workflows, database administration, unrelated ASP.NET Core configuration or general C#/.NET troubleshooting.
 
 The library is not an HTTP API host and does not issue or sign product JWTs.
 

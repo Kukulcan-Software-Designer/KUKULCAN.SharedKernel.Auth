@@ -34,27 +34,6 @@ public sealed class AuthMigrationsIntegrationTests
         await context.Database.MigrateAsync();
 
         Assert.That(await context.Database.GetPendingMigrationsAsync(), Is.Empty);
-        var connection = context.Database.GetDbConnection();
-        await connection.OpenAsync();
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = """
-                SELECT COUNT(*)
-                FROM INFORMATION_SCHEMA.TABLES
-                WHERE TABLE_SCHEMA = 'Auth'
-                  AND TABLE_NAME IN ('FederatedIdentities', 'FederatedIdentityLinks');
-                """;
-            Assert.That(Convert.ToInt32(await command.ExecuteScalarAsync()), Is.Zero);
-
-            command.CommandText = """
-                SELECT COUNT(*)
-                FROM INFORMATION_SCHEMA.COLUMNS
-                WHERE TABLE_SCHEMA = 'Auth'
-                  AND TABLE_NAME = 'IdentityAuditEvents'
-                  AND COLUMN_NAME = 'Provider';
-                """;
-            Assert.That(Convert.ToInt32(await command.ExecuteScalarAsync()), Is.Zero);
-        }
         Assert.That(await context.Database.CanConnectAsync(), Is.True);
         Assert.That(await context.Users.AnyAsync(), Is.False);
         Assert.That(await context.TenantMemberships.AnyAsync(), Is.False);

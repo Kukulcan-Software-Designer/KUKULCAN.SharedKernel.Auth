@@ -21,8 +21,6 @@ options.UseNpgsql(connectionString, database =>
 
 Apply migrations through the consuming application's controlled deployment process. Do not grant schema-alteration privileges to the normal application runtime account unless the deployment model explicitly requires it.
 
-## Important 2.0.0 upgrade notice
+## Upgrade guidance
 
-The 2.0.0 migration permanently drops `FederatedIdentities`, `FederatedIdentityLinks` and `IdentityAuditEvents.Provider`. Export or back up any federation records that must be retained before applying the migration. The `Down` migration can recreate the former schema objects but cannot restore deleted rows.
-
-Existing users, actors, tenant memberships, RBAC records and non-federated audit events are not targeted by this migration. Auth 2.0.0 supports local username/email and password authentication only; federated authentication and identity linking are not supported.
+Deploy this migration package together with the matching `KUKULCAN.SharedKernel.Auth` version. Apply migrations through a controlled deployment process and verify the resulting schema and application behavior before enabling the upgraded service.

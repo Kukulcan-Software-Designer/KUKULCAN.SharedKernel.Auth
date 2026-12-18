@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-KUKULCAN.SharedKernel.Auth 2.0.0 supports local username/email and password authentication only. External identity-provider authentication, credential validation, identity linking and provider-subject persistence are not part of this package. The consuming host owns HTTP transport and product JWT issuance/validation.
+KUKULCAN.SharedKernel.Auth provides local credential validation, persisted identity and tenant-context management, actor lifecycle, RBAC authorization and security auditing. The consuming host owns HTTP transport and product JWT issuance/validation.
 
 ## 2. Internal identity model
 

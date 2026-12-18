@@ -71,7 +71,7 @@ When a formal public release is prepared, document package metadata, release/ver
 
 ## Architectural Boundaries
 
-The project must not become a general authorization framework, application-specific user-management system, generic repository framework, replacement for `KUKULCAN.SharedKernel.Database`, general-purpose identity provider or ASP.NET Core application host.
+The project must not become a general authorization framework, application-specific user-management system, generic repository framework, replacement for `KUKULCAN.SharedKernel.Database` or ASP.NET Core application host.
 
 New functionality should enter the shared component only when it is a genuine cross-application authentication requirement.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines how **KUKULCAN.SharedKernel.Auth 2.0.0** audits test quality, behavior coverage and execution coverage. Authentication coverage is limited to the local username/email and password flow. Federated authentication, external credential validators and identity-linking behavior are no longer part of the current Auth contract.
+This document defines how **KUKULCAN.SharedKernel.Auth 2.0.0** audits test quality, behavior coverage and execution coverage across local authentication, persisted identity/context, tenant isolation, RBAC and audit integrity.
 
 The objective is not to maximize a coverage percentage artificially. Coverage is an audit signal combined with the functional and security test matrix.
 
@@ -10,7 +10,7 @@ The objective is not to maximize a coverage percentage artificially. Coverage is
 
 ### Auth unit tests
 
-`Tests/KUKULCAN.SharedKernel.Auth.UnitTests` validates deterministic behavior without a real database or external identity-provider services.
+`Tests/KUKULCAN.SharedKernel.Auth.UnitTests` validates deterministic behavior without a real database.
 
 Coverage includes:
 
@@ -37,7 +37,6 @@ The suites validate:
 - Passwordless-account persistence and local authentication behavior.
 - RBAC catalogs, role assignments, expiry, revocation and historical uniqueness.
 - Append-only identity audit and authorization resolution.
-- Removal of the former federated tables and audit metadata in Auth 2.0.0.
 
 ## Current Test Matrix
 
@@ -75,19 +74,6 @@ Email = Email.Trim().ToLowerInvariant();
 
 The integration suites cover synchronous and asynchronous persistence, modifications and real database round-trips across the three providers.
 
-## Auth 2.0.0 Migration Retirement Checks
-
-Each provider-specific migration removes:
-
-- `FederatedIdentityLinks`;
-- `FederatedIdentities`;
-- `IdentityAuditEvents.Provider`;
-- provider-specific database functions/triggers that protected the removed federation tables, where applicable.
-
-The PostgreSQL, SQL Server and MySQL migration integration tests explicitly query the resulting database metadata and assert that both former tables and the `Provider` audit column are absent.
-
-These tests apply the repository migration chain to disposable integration databases and verify the resulting schema. They are not a substitute for a separately seeded upgrade test using a representative customer database from 1.2.0. The migration's `Down` operation can recreate the former schema objects but cannot recover rows deleted by the 2.0.0 `Up` migration. Back up or export any federation data that must be retained before deployment.
-
 ## TDD Relationship
 
 The repository follows:
@@ -118,4 +104,4 @@ The four Auth test projects rely on implicit SDK compilation. No `<Compile Remov
 
 ## Coverage Conclusion
 
-The Auth 2.0.0 test contract covers local authentication, persisted identity/context, tenant isolation, RBAC, audit integrity and the federation-removal schema regression. Any new tests should be introduced when a new behavior, security requirement, persistence rule or regression requires them.
+The Auth 2.0.0 test contract covers local authentication, persisted identity/context, tenant isolation, RBAC and audit integrity. Any new tests should be introduced when a new behavior, security requirement, persistence rule or regression requires them.

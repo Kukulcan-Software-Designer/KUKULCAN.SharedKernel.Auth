@@ -18,7 +18,7 @@ Tests specify meaningful identity, authentication, authorization, security, pers
 
 ## 3. Unit tests
 
-Unit tests validate deterministic Auth behavior without real database servers or external identity-provider services. Areas include:
+Unit tests validate deterministic Auth behavior without real database servers. Areas include:
 - Local authentication request validation and result composition.
 - Password hashing and verification.
 - Database-provider selection and local-only authentication orchestration.

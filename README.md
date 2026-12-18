@@ -318,11 +318,11 @@ Each migration project owns its provider-specific EF Core provider, design-time 
 
 When the persistence model changes, migrations are generated and validated for every affected provider. Previously applied migrations are not edited.
 
-### 8.1.1 Upgrade from 1.2.0 to 2.0.0
+### 8.1.1 Version and database migration alignment
 
-Auth 2.0.0 is local-authentication-only. Before upgrading, remove consumer use of federated authentication and account-linking APIs, back up/export any federation records that must be retained, and update the core Auth package and the matching database migration package together to 2.0.0. Existing users with `PasswordHash = NULL` are preserved but cannot sign in until a local password is provisioned through an authorized workflow.
+When upgrading Auth, deploy the core package together with the migration package matching the configured database provider and package version. Apply schema changes through a controlled deployment process using the designated migration principal. Validate the resulting schema and representative identity, tenant-membership and RBAC data before enabling the upgraded application.
 
-The 2.0.0 migration permanently drops `FederatedIdentities`, `FederatedIdentityLinks` and `IdentityAuditEvents.Provider`. Its `Down` migration can recreate the former schema objects but cannot recover deleted rows. Apply the migration through a controlled deployment process and verify the resulting schema and core identity/RBAC data before enabling the upgraded application. See [Documentation/MIGRATIONS.md](Documentation/MIGRATIONS.md#upgrade-from-auth-120-to-200) for the complete sequence and rollback limitation.
+Existing users with `PasswordHash = NULL` are preserved but cannot sign in until a local password is provisioned through an authorized workflow.
 
 ### 8.2 Shared persistence capabilities
 
@@ -373,7 +373,7 @@ The Auth library directly references:
 - Entity Framework Core 10
 - Microsoft.Extensions.Identity.Core 10
 
-The consuming application composes Auth services, stores, trusted tenant/actor contexts and shared infrastructure through dependency injection. Auth validates local passwords against persisted password hashes; external identity-provider validation and account linking are not part of Auth 2.0.0. Auth does not impose a specific web-host configuration model.
+The consuming application composes Auth services, stores, trusted tenant/actor contexts and shared infrastructure through dependency injection. Auth validates locally supplied passwords against persisted password hashes. Auth does not impose a specific web-host configuration model.
 
 Database configuration is supplied through the shared Database contract:
 
@@ -417,7 +417,7 @@ Report security vulnerabilities privately according to [SECURITY.md](SECURITY.md
 
 The solution uses NUnit unit tests and independent integration suites against real PostgreSQL, Microsoft SQL Server and MySQL providers.
 
-The Auth 2.0.0 local-only branch, including the federation-removal migration assertions across PostgreSQL, SQL Server and MySQL, is validated with:
+The Auth 2.0.0 implementation is validated with independent unit and database integration suites across PostgreSQL, SQL Server and MySQL:
 
 | Test suite | Result |
 |---|---:|
