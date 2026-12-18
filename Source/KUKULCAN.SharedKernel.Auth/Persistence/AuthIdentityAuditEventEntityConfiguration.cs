@@ -16,7 +16,6 @@ public sealed class AuthIdentityAuditEventEntityConfiguration : IEntityTypeConfi
         builder.Property(entity => entity.OccurredAtUtc).IsRequired();
         builder.Property(entity => entity.Result).IsRequired().HasMaxLength(32);
         builder.Property(entity => entity.Reason).HasMaxLength(1000);
-        builder.Property(entity => entity.Provider).HasMaxLength(100);
         builder.HasIndex(entity => new { entity.UserId, entity.OccurredAtUtc });
         builder.HasIndex(entity => new { entity.ActorId, entity.OccurredAtUtc });
     }

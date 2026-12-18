@@ -6,6 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <Authors>Kukulcán Software Designer</Authors>
+    <RepositoryUrl>https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Auth</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <PackageId>KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL</PackageId>
     <Description>Entity Framework Core migrations for KUKULCAN.SharedKernel.Auth using PostgreSQL.</Description>
   </PropertyGroup>
@@ -14,5 +19,9 @@
     <ProjectReference Include="../KUKULCAN.SharedKernel.Auth/KUKULCAN.SharedKernel.Auth.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.*" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="\" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

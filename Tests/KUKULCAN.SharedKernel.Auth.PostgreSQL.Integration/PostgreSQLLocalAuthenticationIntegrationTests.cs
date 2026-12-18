@@ -617,7 +617,7 @@ public sealed class PostgreSQLLocalAuthenticationIntegrationTests
     }
 
     [Test]
-    public async Task FindByEmailAsync_WithFederatedOnlyInactiveUser_PreservesNullablePasswordAndAccountState()
+    public async Task FindByEmailAsync_WithPasswordlessInactiveUser_PreservesNullablePasswordAndAccountState()
     {
         var userId = Guid.NewGuid();
         var deletedAtUtc = DateTimeOffset.UtcNow;
@@ -629,7 +629,7 @@ public sealed class PostgreSQLLocalAuthenticationIntegrationTests
         context.Users.Add(new AuthUserEntity
         {
             UserId = userId,
-            Email = "federated-only-inactive@example.com",
+            Email = "passwordless-inactive@example.com",
             PasswordHash = null,
             IsActive = false,
             DeletedAtUtc = deletedAtUtc,
@@ -647,7 +647,7 @@ public sealed class PostgreSQLLocalAuthenticationIntegrationTests
         context.ChangeTracker.Clear();
 
         var store = new LocalUserStore(context);
-        var user = await store.FindByEmailAsync("federated-only-inactive@example.com");
+        var user = await store.FindByEmailAsync("passwordless-inactive@example.com");
 
         Assert.That(user, Is.Not.Null);
         Assert.That(user!.PasswordHash, Is.Null);

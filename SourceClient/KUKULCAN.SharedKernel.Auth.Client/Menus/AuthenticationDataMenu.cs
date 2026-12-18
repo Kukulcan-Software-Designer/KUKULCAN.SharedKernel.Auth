@@ -17,11 +17,9 @@ public static class AuthenticationDataMenu
             Console.WriteLine($"Active Tenant ID: {context.ActiveTenantId}");
             Console.WriteLine("1. Create Local User");
             Console.WriteLine("2. Create Tenant Membership");
-            Console.WriteLine("3. Create Federated Identity");
-            Console.WriteLine("4. List Users");
-            Console.WriteLine("5. List Tenant Memberships");
-            Console.WriteLine("6. List Federated Identities");
-            Console.WriteLine("7. Save Changes");
+            Console.WriteLine("3. List Users");
+            Console.WriteLine("4. List Tenant Memberships");
+            Console.WriteLine("5. Save Changes");
             Console.WriteLine("0. Back");
             Console.Write("Select an option: ");
 
@@ -31,11 +29,9 @@ public static class AuthenticationDataMenu
                 {
                     case "1": await CreateUserAsync(context); break;
                     case "2": await CreateMembershipAsync(context); break;
-                    case "3": await CreateFederatedIdentityAsync(context); break;
-                    case "4": await ListUsersAsync(context); break;
-                    case "5": await ListMembershipsAsync(context); break;
-                    case "6": await ListFederatedIdentitiesAsync(context); break;
-                    case "7": await SaveChangesAsync(context); break;
+                    case "3": await ListUsersAsync(context); break;
+                    case "4": await ListMembershipsAsync(context); break;
+                    case "5": await SaveChangesAsync(context); break;
                     case "0": return;
                     default: Console.WriteLine("Invalid option."); Pause(); break;
                 }
@@ -72,19 +68,6 @@ public static class AuthenticationDataMenu
         Pause();
     }
 
-    private static async Task CreateFederatedIdentityAsync(AuthenticationContext context)
-    {
-        await context.DbContext.FederatedIdentities.AddAsync(new AuthFederatedIdentityEntity
-        {
-            Provider = ReadRequired("Provider"),
-            Subject = ReadRequired("External Subject"),
-            UserId = ReadGuid("User ID")
-        });
-        await context.DbContext.SaveChangesAsync();
-        Console.WriteLine("Federated identity created.");
-        Pause();
-    }
-
     private static async Task ListUsersAsync(AuthenticationContext context)
     {
         var users = await context.DbContext.Users.AsNoTracking().OrderBy(x => x.Email).ToListAsync();
@@ -96,13 +79,6 @@ public static class AuthenticationDataMenu
     {
         var items = await context.DbContext.TenantMemberships.AsNoTracking().OrderBy(x => x.UserId).ThenBy(x => x.TenantId).ToListAsync();
         Console.WriteLine(items.Count == 0 ? "No tenant memberships found." : string.Join(Environment.NewLine, items.Select(x => $"{x.UserId} | {x.TenantId}")));
-        Pause();
-    }
-
-    private static async Task ListFederatedIdentitiesAsync(AuthenticationContext context)
-    {
-        var items = await context.DbContext.FederatedIdentities.AsNoTracking().OrderBy(x => x.Provider).ThenBy(x => x.Subject).ToListAsync();
-        Console.WriteLine(items.Count == 0 ? "No federated identities found." : string.Join(Environment.NewLine, items.Select(x => $"{x.Provider} | {x.Subject} | {x.UserId}")));
         Pause();
     }
 

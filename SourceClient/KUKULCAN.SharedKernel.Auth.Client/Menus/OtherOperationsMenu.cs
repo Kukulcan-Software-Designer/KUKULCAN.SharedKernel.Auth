@@ -1,4 +1,3 @@
-using KUKULCAN.SharedKernel.Auth.Authentication.Federated;
 using KUKULCAN.SharedKernel.Auth.Authentication.Local;
 using KUKULCAN.SharedKernel.Auth.Client.Authentication;
 
@@ -16,21 +15,13 @@ public static class OtherOperationsMenu
             Console.WriteLine($"Active Tenant ID: {context.ActiveTenantId}");
             Console.WriteLine();
             Console.WriteLine("1. Find Local User by Email");
-            Console.WriteLine("2. Find Federated User by Provider and Subject");
-            Console.WriteLine("3. Validate Google Credential");
-            Console.WriteLine("4. Validate Microsoft Credential");
-            Console.WriteLine("5. Validate Apple Credential");
             Console.WriteLine("0. Back");
             Console.Write("Select an option: ");
 
             switch (Console.ReadLine())
             {
                 case "1": await FindLocalUserAsync(context); break;
-                case "2": await FindFederatedUserAsync(context); break;
-                case "3": await ValidateCredentialAsync("Google"); break;
-                case "4": await ValidateCredentialAsync("Microsoft"); break;
-                case "5": await ValidateCredentialAsync("Apple"); break;
-                case "0": return;
+                                case "0": return;
                 default: Console.WriteLine("Invalid option."); Pause(); break;
             }
         }
@@ -43,57 +34,6 @@ public static class OtherOperationsMenu
         Console.WriteLine();
         if (user is null) Console.WriteLine("User: NOT FOUND");
         else PrintUser(user);
-        Pause();
-    }
-
-    private static async Task FindFederatedUserAsync(AuthenticationContext context)
-    {
-        Console.Clear();
-        var provider = ReadRequired("Provider");
-        var subject = ReadRequired("External Subject");
-        var user = await new FederatedUserStore(context.DbContext)
-            .FindByFederatedIdentityAsync(provider, subject);
-        Console.WriteLine();
-        if (user is null) Console.WriteLine("User: NOT FOUND");
-        else PrintUser(user);
-        Pause();
-    }
-
-    private static async Task ValidateCredentialAsync(string providerName)
-    {
-        Console.Clear();
-        var clientId = ReadRequired($"{providerName} Client ID");
-        var credential = ReadSecret("Credential / ID Token");
-
-        try
-        {
-            using var httpClient = new HttpClient();
-            IFederatedCredentialValidator validator = providerName switch
-            {
-                "Google" => new GoogleCredentialValidator(clientId, httpClient),
-                "Microsoft" => new MicrosoftCredentialValidator(clientId, httpClient),
-                "Apple" => new AppleCredentialValidator(clientId, httpClient),
-                _ => throw new InvalidOperationException($"Unsupported federated provider: {providerName}.")
-            };
-
-            var result = await validator.ValidateAsync(credential);
-            Console.WriteLine();
-            if (result.IsSuccess)
-            {
-                Console.WriteLine("Credential: VALID");
-                Console.WriteLine($"Provider: {result.Value.Provider}");
-                Console.WriteLine($"Subject: {result.Value.Subject}");
-                Console.WriteLine($"Email: {result.Value.Email ?? "not supplied"}");
-            }
-            else
-            {
-                Console.WriteLine("Credential: INVALID");
-                Console.WriteLine($"Code: {result.Error.Code}");
-                Console.WriteLine($"Message: {result.Error}");
-            }
-        }
-        catch (Exception ex) { Console.WriteLine($"Validation error: {ex.GetBaseException().Message}"); }
-
         Pause();
     }
 

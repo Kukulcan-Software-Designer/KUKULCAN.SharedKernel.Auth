@@ -18,7 +18,7 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Auth")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -116,61 +116,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.ToTable("BusinessRolePermissions", "Auth");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.Property<string>("Provider")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Subject")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Provider", "Subject");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("FederatedIdentities", "Auth");
-                });
-
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
-                {
-                    b.Property<Guid>("LinkId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("LinkedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
-                    b.Property<DateTimeOffset?>("UnlinkedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("LinkId");
-
-                    b.HasIndex("Provider", "Subject")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AuthFederatedIdentityLinks_Active")
-                        .HasFilter("\"UnlinkedAtUtc\" IS NULL");
-
-                    b.HasIndex("Provider", "Subject", "LinkedAtUtc")
-                        .HasDatabaseName("IX_AuthFederatedIdentityLinks_History");
-
-                    b.ToTable("FederatedIdentityLinks", "Auth");
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthIdentityAuditEventEntity", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -190,10 +135,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
-
-                    b.Property<string>("Provider")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
@@ -420,28 +361,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", "User")
-                        .WithMany("FederatedIdentities")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
-                {
-                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", "Identity")
-                        .WithMany("Links")
-                        .HasForeignKey("Provider", "Subject")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Identity");
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
                 {
                     b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", "Module")
@@ -512,11 +431,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
                     b.Navigation("Permissions");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.Navigation("Links");
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", b =>
                 {
                     b.Navigation("Permissions");
@@ -532,8 +446,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL.Migrations
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", b =>
                 {
                     b.Navigation("Actor");
-
-                    b.Navigation("FederatedIdentities");
 
                     b.Navigation("TenantMemberships");
                 });

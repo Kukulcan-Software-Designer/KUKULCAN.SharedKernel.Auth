@@ -25,7 +25,7 @@ public sealed class IdentityLifecycleAuditContractTests
         AssertProperty(eventType!, "OccurredAtUtc", typeof(DateTimeOffset));
         AssertProperty(eventType!, "Result", typeof(string));
         AssertProperty(eventType!, "Reason", typeof(string));
-        AssertProperty(eventType!, "Provider", typeof(string));
+        eventType!.GetProperty("Provider", BindingFlags.Public | BindingFlags.Instance).Should().BeNull("provider metadata is not part of the current audit contract");
         AssertProperty(eventType!, "CorrelationId", typeof(Guid?));
     }
 

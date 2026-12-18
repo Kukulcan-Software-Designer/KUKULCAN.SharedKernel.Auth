@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`KUKULCAN.SharedKernel.Auth` exposes an EF Core persistence model for local users, tenant memberships and federated identities.
+`KUKULCAN.SharedKernel.Auth` exposes an EF Core persistence model for local users and tenant memberships.
 
 The main Auth package is deliberately **provider-neutral**. EF Core migration artifacts are maintained in separate provider-specific packages so the authentication library does not acquire a compile-time dependency on a production database provider.
 
@@ -96,6 +96,8 @@ The current history is intentionally provider-specific because the migration tim
 InitialCreate
     |
 MoveTablesToAuthSchema
+    |
+RemoveFederatedAuthentication (2.0.0)
 ```
 
 ### SQL Server
@@ -104,15 +106,40 @@ MoveTablesToAuthSchema
 InitialCreate
     |
 MoveTablesToAuthSchema
+    |
+RemoveFederatedAuthentication (2.0.0)
 ```
 
 ### MySQL
 
 ```text
 InitialCreate
+    |
+RemoveFederatedAuthentication (2.0.0)
 ```
 
 The PostgreSQL and SQL Server `MoveTablesToAuthSchema` migration was introduced to place the Auth tables in the explicit `Auth` schema. MySQL does not receive this migration because MySQL uses the term schema for the database itself.
+
+## Upgrade from Auth 1.2.0 to 2.0.0
+
+Auth 2.0.0 is a breaking release for consumers that used federated authentication. The current authentication contract accepts local username/email and password credentials only. Remove consumer references to the deleted federated services, provider validators, identity-linking entities and sample client menu before upgrading.
+
+### Required deployment sequence
+
+1. **Review federation-data retention.** Identify whether `FederatedIdentities`, `FederatedIdentityLinks` or `IdentityAuditEvents.Provider` contain records that must be retained for legal, audit or business reasons.
+2. **Back up and export where required.** Export any federation records that must be retained and take a verified database backup. The migration permanently drops these objects and their rows.
+3. **Update packages together.** Upgrade `KUKULCAN.SharedKernel.Auth` and exactly one matching provider migration package to 2.0.0. Do not mix the 2.0.0 core package with a 1.2.0 migration package.
+4. **Update the consuming application.** Use local authentication only. Remove calls to federated authentication and identity-linking APIs. Keep product JWT issuance/validation in the consuming host; it is not part of Auth.
+5. **Review passwordless accounts.** Existing users with `PasswordHash = NULL` remain in the database, but cannot authenticate locally until a password is provisioned through the application's authorized password-reset or provisioning workflow. Do not assign arbitrary or placeholder hashes.
+6. **Apply the provider migration in a controlled deployment.** Use the migration/deployment principal and the migration package that matches the configured database engine. Do not run this schema migration under a normal application runtime identity unless explicitly approved by the deployment design.
+7. **Verify the resulting schema and data.** Confirm that `FederatedIdentities`, `FederatedIdentityLinks` and `IdentityAuditEvents.Provider` are absent; confirm that `Users`, `Actors`, `TenantMemberships`, RBAC tables and `IdentityAuditEvents` remain present and that expected records are available.
+8. **Run consumer smoke tests.** Verify local sign-in, tenant membership validation, passwordless-account handling, HUMAN context validation and the required RBAC authorization flows.
+
+### Rollback limitation
+
+The `Down` migration recreates the former federation tables, indexes, functions/triggers and audit column as empty schema objects. It cannot restore rows deleted by the 2.0.0 `Up` migration. Recovering those records requires restoring the pre-upgrade backup or importing the separate export. A schema rollback alone is not data recovery.
+
+The repository integration suites apply the migration chain to disposable databases and verify the resulting schema on all three providers. They do not replace a customer-specific rehearsal using a representative copy of the 1.2.0 database before production deployment.
 
 ## Database Schema Decision
 
@@ -123,8 +150,9 @@ Auth tables are stored in the explicit `Auth` schema:
 ```text
 Auth.Users
 Auth.TenantMemberships
-Auth.FederatedIdentities
 ```
+
+Federated identity tables existed in earlier schema versions and are removed by the 2.0.0 migration.
 
 The `MoveTablesToAuthSchema` migration moves the existing initial tables from the provider default schema into `Auth` without changing their logical table names.
 
@@ -372,10 +400,12 @@ TenantMemberships
   UserId + TenantId PK
   UserId FK -> Users.UserId
 
-FederatedIdentities
+Federated identity tables (historical; removed by 2.0.0)
   Provider + Subject PK
   UserId FK -> Users.UserId
 ```
+
+The 2.0.0 migration permanently drops `FederatedIdentities`, `FederatedIdentityLinks` and the `IdentityAuditEvents.Provider` column. Any records stored exclusively in those federation structures are removed. The `Down` migration can recreate the old schema objects, but it cannot restore deleted rows; export or back up any data that must be retained before applying the migration. User, actor, tenant-membership, RBAC and non-federated audit records are not targeted by this migration.
 
 The current model deliberately contains no `Tenants` entity or tenant catalog table.
 

@@ -4,7 +4,7 @@
 
 ![.NET](https://img.shields.io/badge/.NET-10-blueviolet)
 ![Version](https://img.shields.io/badge/Version-1.2.0-blue)
-![Authentication](https://img.shields.io/badge/Authentication-Local%20%2B%20Federated-blue)
+![Authentication](https://img.shields.io/badge/Authentication-Local%20Only-blue)
 ![Authorization](https://img.shields.io/badge/Authorization-RBAC-success)
 ![Multi--Tenant](https://img.shields.io/badge/Multi--Tenant-Enabled-success)
 ![Testing](https://img.shields.io/badge/Testing-NUnit-orange)
@@ -18,9 +18,6 @@ It provides a shared security model instead of requiring each product to impleme
 The library includes:
 
 - Local authentication with email and password, password hashing and verification.
-- Federated authentication for Google, Microsoft and Apple, using validated provider credentials and stable provider subjects.
-- Persisted user, actor, tenant-membership and federated-identity models.
-- Federated identity linking and unlinking with ownership validation and permanent link history.
 - HUMAN account lifecycle operations, including activation, deactivation, logical deletion and restoration.
 - Tenant-scoped role-based access control (RBAC), including module, permission and business-role catalogs.
 - Audited role assignment and revocation, with expiry and historical records.
@@ -41,8 +38,8 @@ KUKULCAN components have distinct responsibilities and are designed to be reused
 |---|---|---|
 | `KUKULCAN.SharedKernel` | Common platform abstractions, result/error contracts and shared primitives. | Direct package dependency. Auth reuses its common contracts rather than defining parallel ones. |
 | `KUKULCAN.SharedKernel.Database` | Shared EF Core persistence infrastructure, database abstractions, tenant context and common persistence pipeline capabilities. | Direct package dependency. Auth builds `AuthDbContext` on this infrastructure. |
-| `KUKULCAN.SharedKernel.Auth` | Identity, authentication, persisted tenant membership, federated identity, HUMAN context validation, RBAC and security audit operations. | This repository and package. |
-| `KUKULCAN.SharedKernel.HostAuth` | Planned reusable ASP.NET Core host boundary for HTTP authentication flows, JWT handling and integration with Auth. | Separate host project to be introduced; it will depend on Auth, not the reverse. It is not part of the current Auth library implementation. |
+| `KUKULCAN.SharedKernel.Auth` | Identity, local authentication, persisted tenant membership, HUMAN context validation, RBAC and security audit operations. | This repository and package. |
+| `KUKULCAN.SharedKernel.HostAuth` | Scaffolded executable ASP.NET Core host boundary for HTTP authentication flows, JWT handling and integration with Auth. | Separate projects are present in the solution and depend on Auth, not the reverse. Functional endpoints, middleware, JWT handling and tenant-resolution behavior are not implemented yet. |
 | `KUKULCAN.SharedKernel.JsonEngine` | Reusable JSON processing capabilities for KUKULCAN consumers. | An adjacent shared component; it is not a direct dependency of the Auth project. |
 | `KUKULCAN.SharedKernel.I18N` | Independent internationalization service consumed over HTTP. | An adjacent platform service; it is not an Auth persistence or authentication dependency. |
 
@@ -68,7 +65,7 @@ ATLAS / Ixchel / other KUKULCAN products
                 PostgreSQL / SQL Server / MySQL
 ```
 
-The diagram describes the target composition. The HostAuth project is planned as an independent host with its own project, tests, deployment and release lifecycle. It is not currently included in this repository's solution and must not be confused with the Auth class library or the console client sample.
+The diagram describes the target composition. HostAuth project scaffolding is included in this solution as an independent host with its own projects and tests. Its functional HTTP authentication, JWT, middleware and tenant-resolution behavior remains unimplemented; it must not be confused with the Auth class library or the console client sample.
 
 ### 2.2 Separation of responsibilities
 
@@ -76,7 +73,6 @@ The diagram describes the target composition. The HostAuth project is planned as
 - **HostAuth:** will own the HTTP boundary and host-specific composition, including JWT transport concerns and mapping authentication outcomes to HTTP responses.
 - **Product host (ATLAS, Ixchel, etc.):** owns product endpoints, business workflows, product-specific policies and application composition.
 - **SharedKernel.Database:** owns common database infrastructure. Auth contributes its own entities, mappings and authentication-specific persistence rules.
-- **External identity providers:** authenticate the user externally. Auth validates provider credentials and resolves the associated internal identity; an external email address is not used as the permanent identity key.
 
 The Auth library does not become an ASP.NET Core API and does not own product controllers, routes, HTTP status mapping or application-specific endpoints.
 
@@ -139,39 +135,7 @@ A successful authentication result preserves the user's complete membership coll
 
 If the account has no membership in the active tenant, Auth returns the controlled failure `Auth.NoTenantAccess`. Password hashes remain inside persistence models and are never exposed in authentication results.
 
-Federated-only accounts are supported and may have no local `PasswordHash`.
-
-### 4.2 Federated authentication
-
-Supported external providers:
-
-| Provider | Stable external subject |
-|---|---|
-| Google | `sub` |
-| Microsoft | `tid:oid` |
-| Apple | `sub` |
-
-Provider validators validate the external credential, including issuer, audience, lifetime, signature, signing keys and supported algorithms. OIDC metadata and JWKS are obtained through the configured HTTP client.
-
-The external provider identity is resolved using the provider and its stable subject. Email is profile information, not the permanent external identity key.
-
-An unknown provider/subject association does not silently create an internal account and does not automatically link accounts by matching email. A persisted provider/subject association is required for federated sign-in.
-
-### 4.3 Federated identity linking and unlinking
-
-Authenticated HUMAN users can manage their federated identity links under the approved linking contract:
-
-- Linking requires an authenticated HUMAN account and recent reauthentication.
-- The external credential must be validated by its configured provider.
-- A provider/subject pair already owned by another internal user cannot be claimed.
-- A provider/subject ownership association is permanent and cannot be transferred to another `UserId` after unlinking.
-- At most one active link for a provider/subject association is allowed.
-- Unlinking is a logical operation; the historical link record is retained.
-- A new binding creates a new link-history identifier.
-- An account cannot unlink its last remaining authentication method.
-- Successful and rejected operations are audited transactionally.
-
-This model preserves the internal `UserId` and avoids account takeover or accidental account merging through email matching.
+Existing accounts with `PasswordHash = null` remain persisted but cannot authenticate locally until a password is provisioned.
 
 ### 4.4 HUMAN account lifecycle
 
@@ -318,7 +282,7 @@ Authorization decisions are evaluated from persisted RBAC state rather than from
 
 Identity and authorization administration operations retain audit history. Relevant records include the target user where applicable, executing actor, UTC occurrence time, operation, result, correlation identifier and reason where supplied.
 
-Federated identity linking/unlinking and protected user lifecycle operations preserve successful and rejected outcomes. Audit writes are coordinated with the corresponding state change so that an operation is not recorded as successful independently of its transaction.
+Protected user lifecycle operations preserve successful and rejected outcomes. Audit writes are coordinated with the corresponding state change so that an operation is not recorded as successful independently of its transaction.
 
 Sensitive credentials, passwords and bearer tokens must not be written to audit records or application logs.
 
@@ -330,7 +294,7 @@ The Auth persistence model includes:
 
 - Users and tenant memberships.
 - Actors and their HUMAN, SERVICE or SYSTEM classification.
-- Federated identity ownership and link history.
+- Passwordless legacy account compatibility.
 - Identity audit events.
 - Modules, permissions and business roles.
 - Role-permission relationships.
@@ -354,6 +318,12 @@ Each migration project owns its provider-specific EF Core provider, design-time 
 
 When the persistence model changes, migrations are generated and validated for every affected provider. Previously applied migrations are not edited.
 
+### 8.1.1 Upgrade from 1.2.0 to 2.0.0
+
+Auth 2.0.0 is local-authentication-only. Before upgrading, remove consumer use of federated authentication and account-linking APIs, back up/export any federation records that must be retained, and update the core Auth package and the matching database migration package together to 2.0.0. Existing users with `PasswordHash = NULL` are preserved but cannot sign in until a local password is provisioned through an authorized workflow.
+
+The 2.0.0 migration permanently drops `FederatedIdentities`, `FederatedIdentityLinks` and `IdentityAuditEvents.Provider`. Its `Down` migration can recreate the former schema objects but cannot recover deleted rows. Apply the migration through a controlled deployment process and verify the resulting schema and core identity/RBAC data before enabling the upgraded application. See [Documentation/MIGRATIONS.md](Documentation/MIGRATIONS.md#upgrade-from-auth-120-to-200) for the complete sequence and rollback limitation.
+
 ### 8.2 Shared persistence capabilities
 
 Auth inherits the applicable common persistence pipeline from `KUKULCAN.SharedKernel.Database`, including shared database abstractions and the common handling of auditing, soft deletion, immutability, domain events and unit-of-work behavior where configured.
@@ -373,7 +343,6 @@ KUKULCAN.SharedKernel.Auth/
 │   │   ├── Administration/
 │   │   ├── Authentication/
 │   │   │   ├── Local/
-│   │   │   └── Federated/
 │   │   ├── Authorization/
 │   │   ├── Entities/
 │   │   └── Persistence/
@@ -403,10 +372,8 @@ The Auth library directly references:
 - `KUKULCAN.SharedKernel.Database`
 - Entity Framework Core 10
 - Microsoft.Extensions.Identity.Core 10
-- System.IdentityModel.Tokens.Jwt
-- The patched `Microsoft.Bcl.Cryptography` dependency
 
-The consuming application composes Auth services, stores, contexts, provider validators and other shared infrastructure through dependency injection. Auth does not impose a specific web-host configuration model.
+The consuming application composes Auth services, stores, trusted tenant/actor contexts and shared infrastructure through dependency injection. Auth validates local passwords against persisted password hashes; external identity-provider validation and account linking are not part of Auth 2.0.0. Auth does not impose a specific web-host configuration model.
 
 Database configuration is supplied through the shared Database contract:
 
@@ -432,9 +399,7 @@ See [Documentation/CONFIGURATION.md](Documentation/CONFIGURATION.md) for the con
 
 The following controls are part of the Auth integration boundary:
 
-- Validate external provider credentials cryptographically before resolving a federated identity.
-- Use stable provider/subject ownership, never email as the external identity key.
-- Do not silently create or link internal accounts during an unknown federated login.
+- Validate local passwords against the persisted Auth account and independently verify membership in the selected tenant.
 - Keep password hashes, access tokens, refresh tokens, signing keys and connection secrets out of public results, audit records and logs.
 - Validate HUMAN identity and tenant membership from persisted Auth state.
 - Do not trust client-supplied actor-type declarations.
@@ -452,15 +417,15 @@ Report security vulnerabilities privately according to [SECURITY.md](SECURITY.md
 
 The solution uses NUnit unit tests and independent integration suites against real PostgreSQL, Microsoft SQL Server and MySQL providers.
 
-The completed HUMAN context-resolution and RBAC regression work was validated with:
+The Auth 2.0.0 local-only branch, including the federation-removal migration assertions across PostgreSQL, SQL Server and MySQL, is validated with:
 
 | Test suite | Result |
 |---|---:|
-| Unit tests | 195 / 195 |
-| PostgreSQL integration | 108 / 108 |
-| SQL Server integration | 100 / 100 |
-| MySQL integration | 99 / 99 |
-| **Total** | **502 / 502** |
+| Unit tests | 80 / 80 |
+| PostgreSQL integration | 74 / 74 |
+| SQL Server integration | 67 / 67 |
+| MySQL integration | 66 / 66 |
+| **Total** | **287 / 287** |
 
 The audited coverage for the key authorization contracts was:
 
@@ -506,8 +471,7 @@ The detailed documentation is organized by architecture, identity, authorization
 
 ### Identity, authentication and actors
 
-- [Documentation/IDENTITY_AND_AUTHENTICATION.md](Documentation/IDENTITY_AND_AUTHENTICATION.md) — local authentication, password hashing and federated provider validation.
-- [Documentation/FEDERATED_IDENTITY_MANAGEMENT.md](Documentation/FEDERATED_IDENTITY_MANAGEMENT.md) — permanent provider/subject ownership, linking, unlinking and history.
+- [Documentation/IDENTITY_AND_AUTHENTICATION.md](Documentation/IDENTITY_AND_AUTHENTICATION.md) — local authentication, password hashing and passwordless-account compatibility.
 - [Documentation/ACTORS_AND_USER_LIFECYCLE.md](Documentation/ACTORS_AND_USER_LIFECYCLE.md) — HUMAN/SERVICE/SYSTEM actors and account lifecycle.
 - [Documentation/PUBLIC_API_AND_ERROR_CONTRACTS.md](Documentation/PUBLIC_API_AND_ERROR_CONTRACTS.md) — public interfaces, method contracts and failure semantics.
 

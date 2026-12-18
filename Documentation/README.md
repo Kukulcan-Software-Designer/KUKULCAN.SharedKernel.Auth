@@ -11,7 +11,6 @@ This directory contains the technical documentation for the .NET 10 Auth class l
 ## 2. Identity and authentication
 
 - [IDENTITY_AND_AUTHENTICATION.md](IDENTITY_AND_AUTHENTICATION.md) — internal identity model, local authentication, password hashing and provider validation.
-- [FEDERATED_IDENTITY_MANAGEMENT.md](FEDERATED_IDENTITY_MANAGEMENT.md) — permanent provider/subject ownership, link history, unlink rules, concurrency and audit.
 - [ACTORS_AND_USER_LIFECYCLE.md](ACTORS_AND_USER_LIFECYCLE.md) — HUMAN/SERVICE/SYSTEM actor model and user activation, deletion and restoration.
 - [JWT_HUMAN_INTEGRATION.md](JWT_HUMAN_INTEGRATION.md) — approved HUMAN JWT claims, host validation sequence, Auth context validation and HTTP failure mapping.
 - [PUBLIC_API_AND_ERROR_CONTRACTS.md](PUBLIC_API_AND_ERROR_CONTRACTS.md) — public service contracts, signatures, results and exception families.
@@ -29,7 +28,7 @@ This directory contains the technical documentation for the .NET 10 Auth class l
 - [IMMUTABILITY.md](IMMUTABILITY.md) — append-only audit and identity history, one-way state transitions and provider protections.
 - [MIGRATIONS.md](MIGRATIONS.md) — provider-specific EF Core migration projects and deployment workflow.
 - [DATABASE_COMPATIBILITY.md](DATABASE_COMPATIBILITY.md) — tested engine baselines, privileges, MySQL DEFINER/binary logging, deployment and rollback.
-- [CONFIGURATION.md](CONFIGURATION.md) — package dependencies, database/provider configuration, external provider configuration and dependency injection.
+- [CONFIGURATION.md](CONFIGURATION.md) — package dependencies, database-provider configuration and dependency injection.
 
 ## 5. Verification
 
@@ -45,6 +44,6 @@ This directory contains the technical documentation for the .NET 10 Auth class l
 
 ## 7. Status and authority
 
-The implementation status is based on the current Auth source tree, project references, migration projects and test evidence. Functional approval alone does not imply implementation. Planned HostAuth behavior is explicitly marked as planned and must not be interpreted as a shipped component.
+The implementation status is based on the current Auth source tree, project references, migration projects and test evidence. Functional approval alone does not imply implementation. HostAuth project scaffolding is present, but its functional HTTP/JWT behavior remains pending and must not be interpreted as shipped functionality.
 
 The functional design describes expected behavior. The public C# interfaces and implementation in the released package are authoritative for exact signatures and runtime behavior. Provider migration and deployment details are authoritative in the migration and database compatibility documents.

@@ -1,12 +1,25 @@
 # Changelog
 
+## [2.0.0] - 2026-12-18
+
+### Removed
+- Removed external/federated authentication services, provider validators, identity linking contracts, persistence entities and related tests.
+- Removed federated identity tables and provider audit metadata through forward migrations for PostgreSQL, SQL Server and MySQL.
+
+### Compatibility
+- Existing user, actor, tenant-membership, RBAC and non-federated audit events are retained; only the federation-specific audit metadata is removed.
+- Nullable `PasswordHash` is retained. Accounts with a null hash remain stored but cannot authenticate locally until a password is provisioned.
+
+
 All notable changes to **KUKULCAN.SharedKernel.Auth** are documented here.
 
 The project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-The current `main` branch contains the completed authentication behavior and its corresponding GREEN test suite.
+## Historical pre-2.0.0 baseline
+
+The following entries describe capabilities that existed before the 2.0.0 removal of federated authentication. They are retained for release-history traceability and do not describe the current package contract.
 
 ### Added
 

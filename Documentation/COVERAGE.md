@@ -14,28 +14,37 @@ Each suite publishes its own Cobertura artifact.
 
 ## 2. Recorded coverage for security-critical contracts
 
-The latest consolidated coverage review recorded:
+The Auth 2.0.0 Release coverage run on 2026-12-18 completed all 287 tests successfully. It used the repository's Cobertura include/exclude policy and generated one report for each Auth test project.
 
-| Contract / method | Line coverage | Branch coverage |
+| Test suite | Line coverage | Branch coverage |
 |---|---:|---:|
-| IsHumanContextValidAsync | 100% | 100% |
-| AuthorizeActorForGrantAsync | 100% | 100% |
-| AuthorizeActorForRevocationAsync | 100% | 100% |
-| IsAuthorizedAsync | 95.74% | 80% |
+| Unit tests | 9.0% | 13.7% |
+| PostgreSQL integration | 93.4% | 72.6% |
+| SQL Server integration | 93.5% | 71.8% |
+| MySQL integration | 93.0% | 70.9% |
 
-The first three contracts were fully covered across the three provider suites. IsAuthorizedAsync retains uncovered branches and is not described as fully covered.
+Combining the covered source lines across the four reports gives **96.9% line coverage** for the Auth assembly. Branch coverage is reported per suite because the separate Cobertura branch counters do not identify branch-condition overlap sufficiently to calculate an exact cross-suite union.
 
-These figures are evidence from the reviewed integrated branch, not a promise that a later source revision or future CI run will have identical percentages.
+Security-critical method coverage from the three real-provider reports:
+
+| Method | Line coverage | Branch coverage |
+|---|---:|---:|
+| `IsHumanContextValidAsync` | 100% | 100% |
+| `AuthorizeActorForGrantAsync` | 100% | 100% |
+| `AuthorizeActorForRevocationAsync` | 100% | 100% |
+| `IsAuthorizedAsync` | 95.74% | 80% |
+
+The unit-only report is intentionally not representative of the whole Auth persistence surface: database-dependent behavior is exercised by the three integration suites. Historical percentages from the pre-2.0.0 branch are not presented as current 2.0.0 measurements.
 
 ## 3. Coverage priorities
+
 
 Coverage is interpreted by behavior, with particular attention to:
 - Local credential acceptance and rejection.
 - Password verification.
 - Tenant membership and context mismatch.
 - HUMAN actor state and ActorId/UserId invariant.
-- Federated provider selection and credential validation.
-- Permanent identity ownership and link history.
+- Passwordless-account preservation and rejection of local sign-in until a password is provisioned.
 - User lifecycle transitions.
 - Catalog activation and code validation.
 - Assignment grant, delegation, expiry and revocation.
@@ -45,7 +54,7 @@ Coverage is interpreted by behavior, with particular attention to:
 
 ## 4. Provider coverage
 
-Unit coverage demonstrates deterministic service and validator behavior. Integration coverage demonstrates real persistence behavior independently for PostgreSQL, SQL Server and MySQL.
+Unit coverage demonstrates deterministic local-authentication and authorization service behavior. Integration coverage demonstrates real persistence and migration behavior independently for PostgreSQL, SQL Server and MySQL.
 
 A path covered by one database provider is not automatically evidence that all providers execute it identically. Provider-specific indexes, generated columns, triggers, date/time storage and migration behavior require their own tests.
 

@@ -1,6 +1,6 @@
 # Support
 
-**KUKULCAN.SharedKernel.Auth** provides reusable authentication infrastructure for the KUKULCAN ecosystem.
+**KUKULCAN.SharedKernel.Auth 2.0.0** provides reusable identity and security infrastructure for the KUKULCAN ecosystem. Authentication in this release is local username/email and password authentication only.
 
 ## Before Asking for Help
 
@@ -20,15 +20,14 @@ Include, when applicable:
 - database provider/version;
 - complete exception and stack trace;
 - expected and actual behavior;
-- minimal reproduction.
+- minimal reproduction;
+- whether the issue concerns local credential validation, tenant membership, account lifecycle, RBAC or migration behavior.
 
-Identify the authentication mode: local, Google, Microsoft or Apple.
-
-Never include passwords, tokens, client secrets, private keys or connection-string credentials.
+Never include passwords, password hashes, bearer tokens, signing keys or connection-string credentials.
 
 ## Architectural Questions
 
-Use GitHub Discussions for local/federated authentication, tenant membership behavior, credential validation, KUKULCAN.SharedKernel integration, KUKULCAN.SharedKernel.Database integration, SQL Server/PostgreSQL/MySQL integration, TDD/test architecture and API-host boundaries.
+Use GitHub Discussions for local authentication, passwordless legacy-account handling, tenant membership, RBAC, KUKULCAN.SharedKernel integration, KUKULCAN.SharedKernel.Database integration, SQL Server/PostgreSQL/MySQL integration, TDD/test architecture and consuming-host/JWT boundaries.
 
 ## Feature Requests
 
@@ -38,9 +37,9 @@ New behavior should normally be specified with an executable test before product
 
 ## Out of Scope
 
-This project does not provide general support for application-specific business rules, application-specific user-management workflows, database administration, unrelated ASP.NET Core configuration, third-party identity-provider account administration or general C#/.NET troubleshooting.
+Auth 2.0.0 does not implement federated authentication, external identity-provider validation, external account linking or third-party identity-provider administration. It also does not provide application-specific business rules, application-specific user-management workflows, database administration, unrelated ASP.NET Core configuration or general C#/.NET troubleshooting.
 
-The library is not an HTTP API host.
+The library is not an HTTP API host and does not issue or sign product JWTs.
 
 ## Security
 

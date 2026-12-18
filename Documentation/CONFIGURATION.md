@@ -17,10 +17,8 @@ The Auth project currently declares:
 | Microsoft.EntityFrameworkCore | 10.* | ORM |
 | Microsoft.EntityFrameworkCore.Relational | 10.* | Relational features |
 | Microsoft.Extensions.Identity.Core | 10.* | Password hashing abstraction |
-| Microsoft.Bcl.Cryptography | 10.0.16 | Patched cryptography dependency pin |
-| System.IdentityModel.Tokens.Jwt | 8.23.0 | JWT-related validation support for external credentials |
 
-Provider-specific EF Core providers are referenced by the corresponding migration and integration-test projects. JsonEngine and I18N are not direct dependencies of Auth. HostAuth is planned and is not a current package dependency.
+Provider-specific EF Core providers are referenced by the corresponding migration and integration-test projects. JsonEngine and I18N are not direct dependencies of Auth. HostAuth scaffolding is present in the solution but is not a current Auth package dependency; its functional host behavior remains unimplemented.
 
 ## 3. Database configuration
 
@@ -60,19 +58,6 @@ Local authentication uses LocalAuthenticationService, ILocalUserStore and IPassw
 
 The active tenant is read through ITenantContext. A missing membership produces the controlled Auth.NoTenantAccess result.
 
-## 6. Federated authentication
-
-Google, Microsoft and Apple provider validators require provider client identifiers and an HttpClient capable of retrieving provider OIDC metadata and JWKS.
-
-Configure:
-- Expected provider client ID / audience.
-- Trusted issuer policy.
-- Provider-specific credential validation settings.
-- HTTP transport, timeout and resilience settings.
-- Outbound network access to the provider's metadata and signing-key endpoints.
-
-Provider metadata and JWKS are security inputs. The validators must verify the retrieved issuer and signing keys before accepting a credential. Do not disable issuer, audience, lifetime or signature validation to work around provider configuration errors.
-
 ## 7. Actor context
 
 IAuthActorContext exposes ActorId. The host resolves it from a validated authenticated identity:
@@ -99,7 +84,7 @@ See [JWT_HUMAN_INTEGRATION.md](JWT_HUMAN_INTEGRATION.md) for the approved HUMAN 
 
 ## 9. Dependency injection and package composition
 
-The consumer composes AuthDbContext, local/federated stores, password hashing, provider validators, provider adapters, user administration, federated identity management, catalog administration, role assignment and authorization services.
+The consumer composes AuthDbContext, local user store, password hashing, user administration, catalog administration, role assignment and authorization services.
 
 The migration package must match the configured provider:
 - KUKULCAN.SharedKernel.Auth.Migrations.PostgreSQL

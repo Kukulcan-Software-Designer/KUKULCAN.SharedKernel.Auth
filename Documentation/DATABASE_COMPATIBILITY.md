@@ -232,7 +232,7 @@ After applying migrations:
 
 A successful `Down` migration is not equivalent to a data-safe production rollback.
 
-- The Auth RBAC `Down` migration drops the RBAC tables and associated trigger/function objects. The initial migration `Down` also removes the Auth user, tenant-membership and federated-identity tables. Data stored in those objects is lost if those migrations are reverted.
+- The Auth RBAC `Down` migration drops the RBAC tables and associated trigger/function objects. The initial migration `Down` also removes the Auth user and tenant-membership tables. Data stored in those objects is lost if those migrations are reverted.
 - The three-engine rollback test in this repository was performed only on disposable databases with external sentinel tables. It proves the migration `Down` scripts remove their own objects and preserve unrelated objects; it does not prove that customer data can be recovered after `Down`.
 - Do not use `dotnet ef database update 0` as a routine production application rollback.
 - For a failed application release, prefer a backward-compatible application rollback while retaining the expanded schema, or deploy a forward corrective migration.

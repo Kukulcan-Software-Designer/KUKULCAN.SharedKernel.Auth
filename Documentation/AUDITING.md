@@ -25,7 +25,7 @@ Events are append-only. They are inserted in the same transaction as the state t
 
 ## 4. Audited operations
 
-The Auth implementation records identity-management events including federated identity linking and unlinking and HUMAN user lifecycle operations. Controlled rejected outcomes are recorded where the operation contract requires it.
+The Auth implementation records identity-management events and HUMAN user lifecycle operations. Controlled rejected outcomes are recorded where the operation contract requires it.
 
 Role assignment history is also auditable through AuthRoleAssignmentEntity: the granting actor and timestamp, optional reason, revoking actor and timestamp, and optional revocation reason are persisted with the assignment record.
 
@@ -40,7 +40,6 @@ If the audit write fails, the operation must fail rather than report success. In
 Never persist or log:
 - Plain-text passwords.
 - Password hashes in audit payloads.
-- Federated access/ID tokens or raw provider credentials.
 - Application bearer JWTs or signing keys.
 - Unnecessary personal profile data.
 
