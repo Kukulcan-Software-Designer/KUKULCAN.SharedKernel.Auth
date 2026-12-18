@@ -18,19 +18,16 @@ Tests specify meaningful identity, authentication, authorization, security, pers
 
 ## 3. Unit tests
 
-Unit tests validate deterministic behavior without real database servers or live identity providers. Areas include:
+Unit tests validate deterministic Auth behavior without real database servers. Areas include:
 - Local authentication request validation and result composition.
 - Password hashing and verification.
-- Provider selection and federated authentication orchestration.
-- Google, Microsoft and Apple credential validation.
-- Issuer, audience, lifetime, signature, signing-key and algorithm validation.
+- Database-provider selection and local-only authentication orchestration.
 - Missing/invalid claims and malformed metadata.
-- HTTP failures and cancellation.
+- Local authentication failures, typed error classification and cancellation.
 - HUMAN actor and context-resolution rules.
 - RBAC code normalization and service behavior.
 - Typed failure classification.
 
-External OIDC/JWKS interactions use deterministic HTTP handlers and test metadata.
 
 ## 4. Real-provider integration tests
 
@@ -41,7 +38,6 @@ They verify:
 - Entity relationships, unique indexes, foreign keys and CHECK constraints.
 - Tenant membership and isolation.
 - User/actor creation and lifecycle.
-- Federated identity ownership and active-link uniqueness.
 - Role catalogs and role-permission relationships.
 - Role assignment, expiry, revocation and historical uniqueness.
 - Concurrent duplicate insertion behavior.
@@ -52,17 +48,17 @@ They verify:
 
 ## 5. Current consolidated execution evidence
 
-The integrated Auth branch recorded **502/502 passing tests**:
+The Auth 2.0.0 local-only branch recorded **287/287 passing tests**:
 
 | Suite | Passing |
 |---|---:|
-| Unit tests | 195 |
-| PostgreSQL integration | 108 |
-| SQL Server integration | 100 |
-| MySQL integration | 99 |
-| **Total** | **502** |
+| Unit tests | 80 |
+| PostgreSQL integration | 74 |
+| SQL Server integration | 67 |
+| MySQL integration | 66 |
+| **Total** | **287** |
 
-These numbers describe the recorded execution for the integrated branch. They are not a guarantee of future executions and do not certify customer production database installations.
+These numbers describe the Auth 2.0.0 local-only regression execution. They are not a guarantee of future executions and do not certify customer production database installations.
 
 ## 6. HUMAN context and RBAC regression
 
@@ -76,20 +72,6 @@ Regression coverage verifies:
 - Cross-tenant and cross-module permissions do not leak.
 - Cancellation and database exceptions propagate.
 - No positive authorization cache masks revocation or expiry.
-
-## 7. Federated identity matrix
-
-Provider tests cover:
-- Issuer and audience mismatch.
-- Expired credential.
-- Invalid signature and unsupported algorithm.
-- Missing stable subject.
-- Invalid or unavailable signing keys.
-- Malformed discovery/JWKS metadata.
-- Provider HTTP failure.
-- Cancellation.
-- Existing provider/subject ownership and unknown identity behavior.
-- Link/unlink ownership, last-authentication-method protection, history and concurrency.
 
 ## 8. Host JWT tests are separate
 

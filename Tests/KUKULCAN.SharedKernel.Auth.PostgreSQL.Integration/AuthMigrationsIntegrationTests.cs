@@ -37,7 +37,7 @@ public sealed class AuthMigrationsIntegrationTests
         Assert.That(await context.Database.CanConnectAsync(), Is.True);
         Assert.That(await context.Users.AnyAsync(), Is.False);
         Assert.That(await context.TenantMemberships.AnyAsync(), Is.False);
-        Assert.That(await context.FederatedIdentities.AnyAsync(), Is.False);
+        Assert.That(await context.IdentityAuditEvents.AnyAsync(), Is.False);
         Assert.That(await context.Modules.CountAsync(), Is.EqualTo(1));
         Assert.That(await context.Modules.Select(module => module.Code).SingleAsync(), Is.EqualTo("AUTH"));
         Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(8));
@@ -75,12 +75,12 @@ public sealed class AuthMigrationsIntegrationTests
             SELECT COUNT(*)
             FROM information_schema.tables
             WHERE table_schema = 'Auth'
-              AND table_name IN ('Users', 'TenantMemberships', 'FederatedIdentities');
+              AND table_name IN ('Users', 'TenantMemberships');
             """;
 
         var count = Convert.ToInt32(await command.ExecuteScalarAsync());
 
-        Assert.That(count, Is.EqualTo(3));
+        Assert.That(count, Is.EqualTo(2));
     }
 
     private static string CreateUniqueDatabaseConnectionString(string connectionString)

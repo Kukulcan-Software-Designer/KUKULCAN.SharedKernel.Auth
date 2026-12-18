@@ -22,29 +22,28 @@ Do not include real passwords, tokens, private keys or production credentials.
 
 ## Relevant Security Areas
 
-Reports are especially important for authentication bypass, password verification, credential disclosure, JWT signature/issuer/audience/lifetime validation, provider identity mapping, OIDC/JWKS validation, signing-key handling, tenant isolation, unauthorized membership exposure, persistence constraints and vulnerable dependencies.
+Reports are especially important for authentication bypass, password verification, credential disclosure, JWT signature/issuer/audience/lifetime validation, local password verification, passwordless-account handling, tenant isolation, unauthorized membership exposure, persistence constraints and vulnerable dependencies.
 
 ## Security Principles
 
 - Password hashes are never returned in authentication results.
-- Federated identities use stable provider identifiers, not email addresses.
-- Google and Apple use `sub`.
-- Microsoft uses `tid:oid`.
+- Authentication is local-only; credentials are verified against persisted password hashes.
+- Local authentication verifies the stored password hash and rejects null hashes without invoking the hasher.
 - JWT validation checks security-relevant claims and signatures.
-- Invalid federated infrastructure input is normalized to `Auth.FederatedCredentialInvalid`.
+- Passwordless legacy accounts are retained but rejected by local sign-in until a password is provisioned.
 - Cancellation is not converted into successful authentication.
 - Complete memberships are preserved while active-tenant access is enforced.
 - Persistence uses the shared tenant-aware database infrastructure.
 
 ## Secure Development
 
-Security-sensitive changes follow behavior-first TDD. Tests use deterministic cryptographic material and controlled HTTP responses and must not depend on live provider credentials.
+Security-sensitive changes follow behavior-first TDD. Tests use deterministic local-authentication data and controlled HTTP responses; they must not depend on production credentials or customer accounts.
 
 Coverage is an audit signal with particular attention to security-sensitive branches and exception paths.
 
 ## Dependencies
 
-Current dependencies include Entity Framework Core 10, Microsoft.Extensions.Identity.Core 10, System.IdentityModel.Tokens.Jwt 8.23.0, KUKULCAN.SharedKernel 1.0.0 and KUKULCAN.SharedKernel.Database 1.0.2.
+Current dependencies include Entity Framework Core 10, Microsoft.Extensions.Identity.Core 10, KUKULCAN.SharedKernel 1.0.0 and KUKULCAN.SharedKernel.Database 1.1.0.
 
 Dependencies must be evaluated before introduction and kept current where supported.
 

@@ -10,7 +10,7 @@
 
 Este documento desarrolla las decisiones funcionales aprobadas en el documento `Diseno_Funcional_KUKULCAN_SharedKernel_Auth.docx` y las decisiones posteriores confirmadas durante el diseño RBAC.
 
-La implementación debe extender las entidades y el `AuthDbContext` existentes. No debe crear un segundo modelo de usuarios, tenants, pertenencias, reloj ni infraestructura de persistencia. Se mantienen `AuthUserEntity`, `AuthTenantMembershipEntity`, `AuthFederatedIdentityEntity`, `AuthDbContext`, `ITenantContext` e `IClock`.
+La implementación debe extender las entidades y el `AuthDbContext` existentes. No debe crear un segundo modelo de usuarios, tenants, pertenencias, reloj ni infraestructura de persistencia. Se mantienen `AuthUserEntity`, `AuthTenantMembershipEntity`, `AuthDbContext, `ITenantContext` e `IClock`.
 
 Las entidades nuevas y los contratos públicos utilizarán GUID. La tabla de relación rol-permiso es interna y puede utilizar una clave primaria compuesta sin GUID propio.
 
@@ -503,7 +503,7 @@ Las pruebas específicas de administración RBAC verifican actor HUMAN, SERVICE 
 
 ### 7.2 Estado de pruebas
 
-La ejecución consolidada registrada después de integrar el contrato HUMAN y la cobertura RBAC fue de **502/502 pruebas superadas**:
+La ejecución de referencia previa a Auth 2.0.0, registrada después de integrar el contrato HUMAN y la cobertura RBAC (antes de retirar la autenticación federada), fue de **502/502 pruebas superadas**:
 
 | Suite | Resultado |
 |---|---:|

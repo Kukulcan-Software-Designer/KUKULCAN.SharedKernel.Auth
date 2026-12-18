@@ -116,7 +116,7 @@ public sealed class LocalAuthenticationServiceTests
     [Test]
     public async Task AuthenticateAsync_WhenUserHasNoLocalPassword_ReturnsInvalidCredentialsWithoutVerifyingPassword()
     {
-        const string email = "federated-only@example.com";
+        const string email = "passwordless@example.com";
         const string password = "AnyPassword!";
         var user = new LocalUser(
             Guid.NewGuid(),

@@ -18,7 +18,7 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("Auth")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -116,71 +116,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                     b.ToTable("BusinessRolePermissions", "Auth");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.Property<string>("Provider")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Subject")
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Provider", "Subject");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("FederatedIdentities", "Auth", t =>
-                        {
-                            t.HasTrigger("TR_FederatedIdentities_ProtectOwner");
-                        });
-
-                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
-                });
-
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
-                {
-                    b.Property<Guid>("LinkId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("LinkedAtUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Subject")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<DateTimeOffset?>("UnlinkedAtUtc")
-                        .HasColumnType("datetimeoffset");
-
-                    b.HasKey("LinkId");
-
-                    b.HasIndex("Provider", "Subject")
-                        .IsUnique()
-                        .HasDatabaseName("UX_AuthFederatedIdentityLinks_Active")
-                        .HasFilter("[UnlinkedAtUtc] IS NULL");
-
-                    b.HasIndex("Provider", "Subject", "LinkedAtUtc")
-                        .HasDatabaseName("IX_AuthFederatedIdentityLinks_History");
-
-                    b.ToTable("FederatedIdentityLinks", "Auth", t =>
-                        {
-                            t.HasTrigger("TR_FederatedIdentityLinks_ProtectHistory");
-                        });
-
-                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthIdentityAuditEventEntity", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -200,10 +135,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
-
-                    b.Property<string>("Provider")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
@@ -435,28 +366,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                     b.Navigation("Role");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", "User")
-                        .WithMany("FederatedIdentities")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityLinkEntity", b =>
-                {
-                    b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", "Identity")
-                        .WithMany("Links")
-                        .HasForeignKey("Provider", "Subject")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Identity");
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthPermissionEntity", b =>
                 {
                     b.HasOne("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", "Module")
@@ -527,11 +436,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
                     b.Navigation("Permissions");
                 });
 
-            modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthFederatedIdentityEntity", b =>
-                {
-                    b.Navigation("Links");
-                });
-
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthModuleEntity", b =>
                 {
                     b.Navigation("Permissions");
@@ -547,8 +451,6 @@ namespace KUKULCAN.SharedKernel.Auth.Migrations.SQLServer.Migrations
             modelBuilder.Entity("KUKULCAN.SharedKernel.Auth.Entities.AuthUserEntity", b =>
                 {
                     b.Navigation("Actor");
-
-                    b.Navigation("FederatedIdentities");
 
                     b.Navigation("TenantMemberships");
                 });

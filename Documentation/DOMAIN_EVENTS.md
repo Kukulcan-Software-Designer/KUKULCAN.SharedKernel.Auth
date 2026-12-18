@@ -19,9 +19,9 @@ The common event dispatcher must not report a persisted state transition before 
 
 ## 3. Auth domain concepts
 
-Auth entities represent user, membership, federated identity, role assignment, actor and catalog state. A domain event should represent a meaningful domain transition rather than merely mirror a database row update.
+Auth entities represent user, membership, role assignment, actor and catalog state. A domain event should represent a meaningful domain transition rather than merely mirror a database row update.
 
-Potential event concepts include user lifecycle transitions, membership changes and federated identity link changes. This list is conceptual: consumers must not assume a named public event type exists unless it is exposed by the package API.
+Potential event concepts include user lifecycle transitions, membership changes. This list is conceptual: consumers must not assume a named public event type exists unless it is exposed by the package API.
 
 Identity audit events are persisted security records and are not interchangeable with domain-event dispatch. Audit records capture who performed an operation and its outcome; domain events communicate a domain transition to interested components.
 

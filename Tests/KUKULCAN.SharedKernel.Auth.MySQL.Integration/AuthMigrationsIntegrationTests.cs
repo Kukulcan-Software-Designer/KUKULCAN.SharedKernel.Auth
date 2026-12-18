@@ -35,8 +35,6 @@ public sealed class AuthMigrationsIntegrationTests
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS BusinessRoles");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Actors");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Modules");
-        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS FederatedIdentityLinks");
-        await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS FederatedIdentities");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS TenantMemberships");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS Users");
         await context.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS IdentityAuditEvents");
@@ -48,8 +46,7 @@ public sealed class AuthMigrationsIntegrationTests
         Assert.That(await context.Database.CanConnectAsync(), Is.True);
         Assert.That(await context.Users.AnyAsync(), Is.False);
         Assert.That(await context.TenantMemberships.AnyAsync(), Is.False);
-        Assert.That(await context.FederatedIdentities.AnyAsync(), Is.False);
-        Assert.That(await context.FederatedIdentityLinks.AnyAsync(), Is.False);
+        Assert.That(await context.IdentityAuditEvents.AnyAsync(), Is.False);
         Assert.That(await context.Modules.CountAsync(), Is.EqualTo(1));
         Assert.That(await context.Modules.Select(module => module.Code).SingleAsync(), Is.EqualTo("AUTH"));
         Assert.That(await context.Permissions.CountAsync(), Is.EqualTo(8));

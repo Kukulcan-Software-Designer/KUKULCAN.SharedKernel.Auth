@@ -14,26 +14,6 @@ Authentication persistence uses the shared EF Core infrastructure instead of int
 
 This keeps provider-specific persistence and common cross-cutting behavior in the database package.
 
-## ADR-003 — Separate Federated Validation from Authentication
-
-**Status:** Accepted
-
-OIDC/JWT validation is isolated behind provider credential validators. Authentication orchestration then resolves the validated external identity to a local user.
-
-This prevents provider-specific protocol details from leaking into the authentication service.
-
-## ADR-004 — Stable External Subjects
-
-**Status:** Accepted
-
-Federated identities use provider-specific stable subjects:
-
-- Google: `sub`
-- Microsoft: `tid:oid`
-- Apple: `sub`
-
-Email is not used as the federated identity key.
-
 ## ADR-005 — Preserve Complete Tenant Memberships
 
 **Status:** Accepted

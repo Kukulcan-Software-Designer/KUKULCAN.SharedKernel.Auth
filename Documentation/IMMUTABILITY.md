@@ -4,16 +4,6 @@
 
 Auth preserves security history so that ownership and authorization changes remain traceable. Immutability is enforced at the service, EF Core context and database levels where applicable.
 
-## 2. Federated identity ownership
-
-AuthFederatedIdentityEntity permanently maps Provider + Subject to one UserId. It cannot be modified or deleted through the normal Auth persistence path. Unlinking does not transfer ownership.
-
-## 3. Federated link history
-
-AuthFederatedIdentityLinkEntity records each link period. A history row cannot be deleted. Its only permitted update is the one-way transition from UnlinkedAtUtc = null to a non-null UTC instant. A new link period requires a new LinkId.
-
-Provider-specific unique indexes prevent more than one active link for the same provider/subject pair.
-
 ## 4. Role assignment history
 
 AuthRoleAssignmentEntity preserves each grant. Revocation is a one-way transition that sets RevokedAtUtc, RevokedByActorId and optional RevocationReason. The original assignment values cannot be rewritten or physically deleted through the normal operation path.
@@ -32,7 +22,7 @@ The protection is designed against ordinary application DML and least-privilege 
 
 ## 7. User lifecycle
 
-Users are logically deleted and restored; they are not physically removed as part of ordinary account lifecycle. Tenant memberships, federated identity ownership, link history, role assignment history and audit events remain available for integrity and traceability.
+Users are logically deleted and restored; they are not physically removed as part of ordinary account lifecycle. Tenant memberships, role assignment history and audit events remain available for integrity and traceability.
 
 ## 8. Verification
 

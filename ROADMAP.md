@@ -10,9 +10,9 @@ Architectural correctness, security, testability and compatibility take preceden
 
 The authentication foundation is implemented and behavior-tested.
 
-Current scope includes local authentication, password hashing, multi-tenant authentication, active-tenant boundaries, complete membership reconstruction, Google/Microsoft/Apple federated authentication, OIDC/JWKS/JWT validation, federated identity persistence, SQL Server/PostgreSQL/MySQL integration, deterministic NUnit tests, TDD and coverage auditing.
+Current scope includes local authentication, password hashing, multi-tenant authentication, active-tenant boundaries, complete membership reconstruction,  SQL Server/PostgreSQL/MySQL integration, deterministic NUnit tests, TDD and coverage auditing.
 
-The current `main` suite is GREEN: **252 / 252**.
+The Auth 2.0.0 working branch is GREEN: **287 / 287** tests across local authentication, RBAC, persistence and the three database providers.
 
 ## Completed
 
@@ -35,27 +35,9 @@ The current `main` suite is GREEN: **252 / 252**.
 - email canonicalization for added and modified users;
 - synchronous and asynchronous save paths;
 - foreign-key integrity;
-- federated identity uniqueness;
 - cascade deletion;
 - tenant query filters;
 - real SQL Server, PostgreSQL and MySQL round-trips.
-
-### Federated Authentication
-
-- provider resolution;
-- Google, Microsoft and Apple provider contracts;
-- stable subject mapping;
-- federated identity lookup;
-- provider mismatch and identity-not-linked handling;
-- active tenant boundary;
-- all-membership preservation;
-- cancellation propagation.
-
-### Credential Validators
-
-Google, Microsoft and Apple validators cover valid credentials, required claims, issuer, audience, lifetime, signatures, supported algorithms, OIDC configuration, JWKS discovery, empty/unusable signing keys, HTTP metadata failures, malformed Base64Url and cancellation.
-
-Invalid credential infrastructure failures are normalized to `Auth.FederatedCredentialInvalid`.
 
 ## Test and Coverage Status
 
@@ -63,11 +45,11 @@ The functional audit found no remaining test justified solely by the current aut
 
 | Project                |        Status |
 |------------------------|--------------:|
-| UnitTests              |     129 / 129 |
-| PostgreSQL Integration |       41 / 41 |
-| SQL Server Integration |       41 / 41 |
-| MySQL Integration      |       41 / 41 |
-| **Total**              | **252 / 252** |
+| UnitTests              |       80 / 80 |
+| PostgreSQL Integration |       74 / 74 |
+| SQL Server Integration |       67 / 67 |
+| MySQL Integration      |       66 / 66 |
+| **Total**              | **287 / 287** |
 
 The project does not add artificial tests to pursue a percentage target.
 
@@ -81,7 +63,7 @@ The API host must not be introduced into `Source/KUKULCAN.SharedKernel.Auth`.
 
 ### Production Provider Configuration
 
-Future operational documentation may standardize Google, Microsoft and Apple configuration, secure credential storage, provider metadata/key rotation and diagnostics that do not expose credentials or tokens.
+
 
 ### Packaging and Release
 
@@ -89,7 +71,7 @@ When a formal public release is prepared, document package metadata, release/ver
 
 ## Architectural Boundaries
 
-The project must not become a general authorization framework, application-specific user-management system, generic repository framework, replacement for `KUKULCAN.SharedKernel.Database`, general-purpose identity provider or ASP.NET Core application host.
+The project must not become a general authorization framework, application-specific user-management system, generic repository framework, replacement for `KUKULCAN.SharedKernel.Database` or ASP.NET Core application host.
 
 New functionality should enter the shared component only when it is a genuine cross-application authentication requirement.
 

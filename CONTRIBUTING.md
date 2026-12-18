@@ -63,18 +63,6 @@ Authentication must enforce the active tenant boundary, preserve all memberships
 
 Changes affecting tenant behavior require explicit behavior tests.
 
-## Federated Authentication
-
-Supported providers are Google, Microsoft and Apple.
-
-| Provider  | Stable subject |
-|-----------|----------------|
-| Google    | `sub`          |
-| Microsoft | `tid:oid`      |
-| Apple     | `sub`          |
-
-Provider tests must remain deterministic and must not call live identity-provider services.
-
 ## Public API
 
 Keep the public API minimal. Before introducing a public abstraction:

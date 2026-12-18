@@ -2,7 +2,7 @@
 
 ## 1. Purpose and status convention
 
-This document describes the architectural position of KUKULCAN.SharedKernel.Auth and its relationship with the reusable components named in the repository README. It distinguishes implemented software from target architecture. A component described as planned is not part of the current Auth package or solution.
+This document describes the architectural position of KUKULCAN.SharedKernel.Auth and its relationship with the reusable components named in the repository README. It distinguishes implemented software from target architecture. A component described as planned may have project scaffolding, but its functional behavior is not yet implemented or released.
 
 Status labels used throughout this documentation:
 
@@ -35,9 +35,9 @@ The shared database layer owns reusable database abstractions such as ITenantCon
 
 A .NET 10 class library responsible for reusable identity and security capabilities:
 
-- Local and federated authentication.
+- Local authentication.
 - Internal user and tenant-membership persistence.
-- Federated identity ownership and link history.
+- Passwordless legacy-account compatibility.
 - HUMAN, SERVICE, and SYSTEM audit actor model.
 - HUMAN account lifecycle.
 - Module, permission, and business-role catalogs.
@@ -51,11 +51,11 @@ Auth is not an ASP.NET Core Web API. It does not own HTTP routes, controllers, t
 
 ### 2.4 KUKULCAN.SharedKernel.HostAuth
 
-**Status:** planned.
+**Status:** scaffolded; functional behavior planned.
 
-HostAuth is intended to be a reusable ASP.NET Core host boundary, separate from the Auth class library. It is expected to have its own project, tests, deployment and release lifecycle. Its dependency direction is HostAuth → Auth; Auth must not depend on HostAuth.
+HostAuth is a reusable ASP.NET Core host boundary, separate from the Auth class library. Its project scaffolding and test projects are present in the solution, but HTTP endpoints, middleware, JWT validation/issuance and tenant-resolution behavior are not implemented yet. Its dependency direction is HostAuth → Auth; Auth must not depend on HostAuth.
 
-The precise deployment topology, process ownership, tenant isolation, credential boundaries, and whether HostAuth is deployed independently or composed into product hosts must be defined before implementation. This document does not imply that HostAuth currently exists or that it is already responsible for production traffic.
+The precise deployment topology, process ownership, tenant isolation, credential boundaries, and whether HostAuth is deployed independently or composed into product hosts must be defined before functional implementation. The current scaffold is not production-ready and does not handle production traffic.
 
 ### 2.5 KUKULCAN.SharedKernel.JsonEngine
 
@@ -67,7 +67,7 @@ Provides reusable JSON processing capabilities for KUKULCAN consumers. It is not
 
 **Status:** adjacent independent service.
 
-Provides internationalization capabilities as an independently consumed HTTP service. It is not an Auth database, identity provider, or direct package dependency. Product hosts may compose it alongside Auth without making it part of Auth's authentication or authorization pipeline.
+Provides internationalization capabilities as an independently consumed HTTP service. It is not an Auth database or a direct package dependency. Product hosts may compose it alongside Auth without making it part of Auth's authentication or authorization pipeline.
 
 ## 3. Dependency and deployment boundaries
 
@@ -80,8 +80,7 @@ The current direct package dependencies declared by the Auth project are:
 | Microsoft.EntityFrameworkCore | 10.* | ORM |
 | Microsoft.EntityFrameworkCore.Relational | 10.* | Relational persistence |
 | Microsoft.Extensions.Identity.Core | 10.* | Password hashing primitives |
-| Microsoft.Bcl.Cryptography | 10.0.16 | Patched cryptography dependency pin |
-| System.IdentityModel.Tokens.Jwt | 8.23.0 | JWT-related token validation support used by federated providers |
+|  |
 
 Provider-specific EF Core providers and migrations are isolated in the migration/test projects. The main Auth package is not coupled to a single database engine.
 
@@ -108,8 +107,8 @@ JsonEngine and I18N may be consumed by the wider product architecture, but are n
 | Concern | Auth library | HostAuth / consuming host | Product |
 |---|---|---|---|
 | Local password verification | Implements | Calls and adapts | Defines UX and product flow |
-| External credential validation | Implements provider validators | Supplies trusted configuration/HTTP dependencies | Selects enabled sign-in options |
-| Internal user and federated identity | Owns model and rules | Supplies authenticated context for management | Consumes identity |
+| Local credential verification | Validates the supplied password against the persisted local password hash | Calls Auth and maps the authentication outcome | Defines the sign-in experience and collects credentials |
+| Internal user | Owns model and rules | Supplies authenticated context for management | Consumes identity |
 | Tenant membership validation | Implements persisted checks | Selects and transports tenant context | Enforces product data boundaries |
 | HUMAN context validation | Exposes public contract | Validates JWT and calls Auth | Uses result for protected requests |
 | RBAC catalogs and assignments | Owns persistence and rules | Exposes protected administration endpoints | Declares business permission needs |
@@ -120,8 +119,8 @@ JsonEngine and I18N may be consumed by the wider product architecture, but are n
 
 ## 5. Trust boundaries
 
-1. External identity providers are trusted only after their credentials have passed the configured provider validator.
-2. Client-supplied email addresses do not establish ownership of an internal account.
+1. Auth validates locally supplied credentials against the persisted password hash.
+2. A client-supplied email address or tenant identifier does not establish account ownership or tenant membership.
 3. The host is responsible for authenticating the HTTP request and constructing trusted tenant and actor context.
 4. Auth resolves identity, membership, actor, and authorization state from persisted records.
 5. The product remains responsible for protecting its own data and business operations after the shared identity and permission checks.
@@ -134,7 +133,7 @@ A consuming product should integrate the components in this order:
 1. Configure SharedKernel and SharedKernel.Database according to their own versioned contracts.
 2. Register Auth services and provider-specific database configuration.
 3. Apply the Auth migration set for the selected database engine.
-4. Integrate local/federated authentication with the product sign-in flow.
+4. Integrate local authentication with the product sign-in flow.
 5. Establish a trusted tenant context and actor context at the host boundary.
 6. Validate the incoming HUMAN JWT at the host and call IsHumanContextValidAsync.
 7. Evaluate the required persisted RBAC permission with IsAuthorizedAsync.

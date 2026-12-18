@@ -48,17 +48,14 @@ public static class MainMenu
             Console.WriteLine("Authentication");
             Console.WriteLine("--------------");
             Console.WriteLine("1. Local Authentication");
-            Console.WriteLine("2. Google Authentication");
-            Console.WriteLine("3. Microsoft Authentication");
-            Console.WriteLine("4. Apple Authentication");
             Console.WriteLine();
             Console.WriteLine("Client Operations");
             Console.WriteLine("-----------------");
-            Console.WriteLine("5. Auth Store and Credential Operations");
-            Console.WriteLine("6. Password Operations");
-            Console.WriteLine("7. Authentication Data Operations");
-            Console.WriteLine("8. Tenant Context");
-            Console.WriteLine("9. Database Configuration");
+            Console.WriteLine("2. Auth Store and Credential Operations");
+            Console.WriteLine("3. Password Operations");
+            Console.WriteLine("4. Authentication Data Operations");
+            Console.WriteLine("5. Tenant Context");
+            Console.WriteLine("6. Database Configuration");
             Console.WriteLine();
             Console.WriteLine("0. Exit");
             Console.WriteLine();
@@ -67,14 +64,11 @@ public static class MainMenu
             switch (Console.ReadLine())
             {
                 case "1": await LocalAuthenticationMenu.RunAsync(context); break;
-                case "2": await FederatedAuthenticationMenu.RunAsync(context, "Google"); break;
-                case "3": await FederatedAuthenticationMenu.RunAsync(context, "Microsoft"); break;
-                case "4": await FederatedAuthenticationMenu.RunAsync(context, "Apple"); break;
-                case "5": await OtherOperationsMenu.RunAsync(context); break;
-                case "6": await PasswordOperationsMenu.RunAsync(); break;
-                case "7": await AuthenticationDataMenu.RunAsync(context); break;
-                case "8": RunTenantContext(context); break;
-                case "9":
+                case "2": await OtherOperationsMenu.RunAsync(context); break;
+                case "3": await PasswordOperationsMenu.RunAsync(); break;
+                case "4": await AuthenticationDataMenu.RunAsync(context); break;
+                case "5": RunTenantContext(context); break;
+                case "6":
                     await DatabaseConfigurationMenu.RunAsync(DatabaseEnvironmentConfiguration.Load());
                     return true;
                 case "0": return false;

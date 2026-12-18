@@ -14,26 +14,16 @@
         <PackageLicenseFile>LICENSE</PackageLicenseFile>
         <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
         <PackageReleaseNotes>
-            KUKULCAN.SharedKernel.Auth is a .NET authentication and authorization library designed to provide centralized identity management, role-based access control (RBAC), and security enforcement for multi-tenant applications.
-            The package provides the infrastructure required to manage users, identities, roles, permissions, role assignments, authorization policies, and security audit trails. It separates authentication from authorization and supports HUMAN, SERVICE, and SYSTEM actor contexts.
-            It exposes domain entities, persistence models, repositories, authorization services, permission management capabilities, identity management contracts, and database migration support.
-            The library supports PostgreSQL, Microsoft SQL Server, and MySQL, providing consistent authorization and persistence behavior across database providers.
-            KUKULCAN.SharedKernel.Auth is designed to be integrated into applications and services that require secure identity management, tenant isolation, permission-based access control, and auditable security operations.
+            KUKULCAN.SharedKernel.Auth 2.0.0 provides local credential validation, persisted HUMAN identity and tenant-context validation, actor lifecycle management, tenant-scoped role-based access control, permission evaluation and security auditing. It also establishes reusable HostAuth hosting and executable project foundations for consumer HTTP authentication integration.
+
+            The release strengthens persisted context checks, tenant isolation and authorization decisions, and aligns the public contracts, Entity Framework Core persistence model, provider-specific migration packages, tests and technical documentation. PasswordHash remains nullable to preserve existing passwordless accounts; such accounts cannot authenticate until a password is provisioned through an authorized process.
+
+            PostgreSQL, Microsoft SQL Server and MySQL are supported through separate migration packages. HTTP hosting and consumer-specific JWT issuance and validation remain outside the core Auth library.
         </PackageReleaseNotes>
         <RepositoryUrl>https://github.com/Kukulcan-Software-Designer/KUKULCAN.SharedKernel.Auth</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <Description>
-            Version 1.2.0 builds on KUKULCAN.SharedKernel.Auth 1.1.9 by completing the approved HUMAN identity-context resolution contract and strengthening role-based authorization safeguards.
-            This release adds the public IsHumanContextValidAsync contract so consuming hosts can verify a HUMAN user's persisted identity and membership in the requested tenant. It enforces the approved HUMAN identity invariant that the actor identifier is the user identifier, and ensures that context resolution relies on persisted authentication and tenant data rather than client-supplied actor-type claims.
-            The release also strengthens HUMAN authorization checks for role grants and revocations, including validation of persisted actor state, and adds provider-level regression coverage to protect existing authorization behavior across PostgreSQL, Microsoft SQL Server, and MySQL.
-            In addition, the cryptography dependency is pinned to a patched version to address the reported security advisory. The changes include:
-            - HUMAN context resolution: expose a stable public contract for validating a user's persisted HUMAN context and tenant membership.
-            - Identity integrity: enforce the approved UserId and ActorId relationship for HUMAN actors and reject invalid or inactive persisted contexts.
-            - RBAC authorization: validate HUMAN actors before role grants and revocations without changing the established IsAuthorizedAsync contract.
-            - Cross-provider regression testing: expand automated coverage for HUMAN context resolution and RBAC authorization across all supported database providers.
-            - Dependency security: update the cryptography dependency to a patched release to remediate the identified vulnerability.
-
-            These changes provide consuming applications with a reliable Auth-side context-validation boundary, improve HUMAN RBAC integrity, and reduce regression and dependency-security risks while retaining the existing authentication, authorization, multi-tenant, and database-provider capabilities delivered in version 1.1.9.
+            KUKULCAN.SharedKernel.Auth is a .NET library that provides the identity, local authentication, actor-context, multi-tenant role-based access control (RBAC), and security-auditing capabilities used by KUKULCAN applications and services. It manages users and actors, validates local credentials and tenant membership, maintains roles, permissions and tenant-scoped role assignments, and evaluates authorization decisions against persisted identity and authorization state. It exposes the domain contracts, application services, Entity Framework Core persistence model and database migrations required to integrate these capabilities into a consuming host. The library supports PostgreSQL, Microsoft SQL Server and MySQL, and keeps HTTP hosting and consumer-specific JWT handling outside the Auth library.
         </Description>
     </PropertyGroup>
 

@@ -9,10 +9,6 @@ This document indexes the public service contracts that consumers integrate with
 Controlled authentication Result failures currently include:
 - Auth.InvalidCredentials.
 - Auth.NoTenantAccess.
-- Auth.UnsupportedFederatedProvider.
-- Auth.FederatedIdentityNotLinked.
-- Auth.FederatedProviderMismatch.
-
 The host may map selected failures to a generic public response to prevent account enumeration, but internal classification must remain available for safe diagnostics.
 
 ### Local authentication
@@ -23,33 +19,6 @@ The host may map selected failures to a generic public response to prevent accou
 - LocalAuthenticationService.AuthenticateAsync(request, cancellationToken): returns a shared Result containing AuthenticatedUser on success or a controlled authentication failure.
 
 AuthenticatedUser contains the internal identity and complete tenant memberships. It does not expose PasswordHash.
-
-### Federated authentication
-
-- FederatedAuthenticationRequest: Provider and Credential.
-- FederatedIdentity: Provider, stable Subject and optional Email.
-- IFederatedCredentialValidator: provider credential validation contract.
-- IFederatedAuthenticationProvider: provider-level authentication contract.
-- IFederatedUserStore: resolves an internal user by persisted provider/subject association.
-- FederatedAuthenticationService.AuthenticateAsync(request, cancellationToken): validates the credential, resolves the existing internal identity and enforces active-tenant membership.
-
-Provider adapters are implemented for Google, Microsoft and Apple.
-
-## 3. Federated identity management
-
-IAuthFederatedIdentityManagementService:
-
-    Task<Guid> LinkAsync(
-        FederatedAuthenticationRequest request,
-        CancellationToken cancellationToken = default);
-
-    Task UnlinkAsync(
-        Guid linkId,
-        CancellationToken cancellationToken = default);
-
-Requires a trusted authenticated HUMAN actor supplied through IAuthActorContext. Link returns a new history LinkId. Unlink is logical and preserves the ownership and history records.
-
-Typed failures include AuthActorUnavailableException, AuthFederatedIdentityUnavailableException, AuthFederatedIdentityConflictException, and AuthFederatedIdentityLastAuthenticationMethodException.
 
 ## 4. User lifecycle
 
@@ -140,22 +109,17 @@ History queries are scoped to the current tenant. Assignment and revocation oper
 AuthDbContext derives from KukulcanDbContextBase and exposes DbSets for:
 
 - Users and tenant memberships.
-- Federated identities and federated link history.
 - Modules, permissions, business roles and role-permission relationships.
 - Role assignments.
 - Audit actors and identity audit events.
 
-The context normalizes email and catalog codes, creates the corresponding HUMAN actor for new users, and enforces append-only identity audit and federated ownership/link-history invariants before SaveChanges.
+The context normalizes email and catalog codes, creates the corresponding HUMAN actor for new users, and enforces append-only identity audit invariants before SaveChanges.
 
 ## 10. Error and cancellation principles
 
 Controlled authentication Result codes include:
 - Auth.InvalidCredentials.
 - Auth.NoTenantAccess.
-- Auth.UnsupportedFederatedProvider.
-- Auth.FederatedIdentityNotLinked.
-- Auth.FederatedProviderMismatch.
-
 Authorization and catalog operations expose the AuthAuthorizationException family:
 - AuthTenantContextMismatchException.
 - AuthActorUnavailableException.
@@ -168,11 +132,6 @@ Authorization and catalog operations expose the AuthAuthorizationException famil
 - AuthCatalogModuleMismatchException.
 - AuthCatalogRelationshipAlreadyExistsException.
 - AuthCatalogRelationshipUnavailableException.
-
-Federated identity management exposes AuthFederatedIdentityManagementException and its specific failures:
-- AuthFederatedIdentityConflictException.
-- AuthFederatedIdentityUnavailableException.
-- AuthFederatedIdentityLastAuthenticationMethodException.
 
 User lifecycle operations expose:
 - AuthUserLifecycleConflictException.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`KUKULCAN.SharedKernel.Auth` exposes an EF Core persistence model for local users, tenant memberships and federated identities.
+`KUKULCAN.SharedKernel.Auth` exposes an EF Core persistence model for local users and tenant memberships.
 
 The main Auth package is deliberately **provider-neutral**. EF Core migration artifacts are maintained in separate provider-specific packages so the authentication library does not acquire a compile-time dependency on a production database provider.
 
@@ -86,34 +86,6 @@ Source/
 
 Each migration project references `KUKULCAN.SharedKernel.Auth` and contains the EF Core design-time dependency and database provider required by that project.
 
-## Current Migration History
-
-The current history is intentionally provider-specific because the migration timestamps and generated artifacts are produced independently.
-
-### PostgreSQL
-
-```text
-InitialCreate
-    |
-MoveTablesToAuthSchema
-```
-
-### SQL Server
-
-```text
-InitialCreate
-    |
-MoveTablesToAuthSchema
-```
-
-### MySQL
-
-```text
-InitialCreate
-```
-
-The PostgreSQL and SQL Server `MoveTablesToAuthSchema` migration was introduced to place the Auth tables in the explicit `Auth` schema. MySQL does not receive this migration because MySQL uses the term schema for the database itself.
-
 ## Database Schema Decision
 
 ### PostgreSQL and SQL Server
@@ -123,7 +95,6 @@ Auth tables are stored in the explicit `Auth` schema:
 ```text
 Auth.Users
 Auth.TenantMemberships
-Auth.FederatedIdentities
 ```
 
 The `MoveTablesToAuthSchema` migration moves the existing initial tables from the provider default schema into `Auth` without changing their logical table names.
@@ -370,10 +341,6 @@ Users
 
 TenantMemberships
   UserId + TenantId PK
-  UserId FK -> Users.UserId
-
-FederatedIdentities
-  Provider + Subject PK
   UserId FK -> Users.UserId
 ```
 

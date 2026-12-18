@@ -616,4 +616,45 @@ public sealed class SqlServerLocalAuthenticationIntegrationTests
         Assert.That(result.Error.Code, Is.EqualTo("Auth.NoTenantAccess"));
     }
 
+
+    [Test]
+    public async Task FindByEmailAsync_WithPasswordlessInactiveUser_PreservesNullablePasswordAndAccountState()
+    {
+        var userId = Guid.NewGuid();
+        var deletedAtUtc = DateTimeOffset.UtcNow;
+
+        await using var context = await AuthDbContextFactory.CreateAsync(
+            SqlServerAuthenticationDatabase.ConnectionString,
+            Guid.NewGuid());
+
+        context.Users.Add(new AuthUserEntity
+        {
+            UserId = userId,
+            Email = "passwordless-inactive@example.com",
+            PasswordHash = null,
+            IsActive = false,
+            DeletedAtUtc = deletedAtUtc,
+            Actor = new AuthActorEntity
+            {
+                ActorId = userId,
+                ActorType = AuthActorType.Human,
+                UserId = userId,
+                Code = $"HUMAN_{userId:N}",
+                IsActive = false
+            }
+        });
+
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var store = new LocalUserStore(context);
+        var user = await store.FindByEmailAsync("passwordless-inactive@example.com");
+
+        Assert.That(user, Is.Not.Null);
+        Assert.That(user!.PasswordHash, Is.Null);
+        Assert.That(user.IsActive, Is.False);
+        Assert.That(user.DeletedAtUtc, Is.EqualTo(deletedAtUtc).Within(TimeSpan.FromMicroseconds(1)));
+        Assert.That(user.IsActorActive, Is.False);
+    }
+
 }

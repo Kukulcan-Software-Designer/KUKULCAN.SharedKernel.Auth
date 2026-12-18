@@ -12,7 +12,7 @@ Membership is authoritative persisted state. A tenant identifier supplied by a c
 
 ## 3. Authentication contract
 
-Local and federated authentication resolve the internal UserId and preserve the complete membership collection. Auth checks that the user belongs to the active ITenantContext tenant. If not, the authentication result is Auth.NoTenantAccess.
+Local authentication resolves the internal UserId and preserve the complete membership collection. Auth checks that the user belongs to the active ITenantContext tenant. If not, the authentication result is Auth.NoTenantAccess.
 
 The selected tenant does not replace the other memberships. A user may switch tenant only through a new trusted tenant context and a fresh membership check.
 

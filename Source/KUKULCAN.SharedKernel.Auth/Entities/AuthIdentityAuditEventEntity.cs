@@ -17,8 +17,6 @@ public sealed class AuthIdentityAuditEventEntity
     public string Result { get; set; } = string.Empty;
     /// <summary>Gets or sets the optional non-sensitive reason.</summary>
     public string? Reason { get; set; }
-    /// <summary>Gets or sets the external identity provider, when applicable.</summary>
-    public string? Provider { get; set; }
     /// <summary>Gets or sets the optional correlation identifier.</summary>
     public Guid? CorrelationId { get; set; }
 }

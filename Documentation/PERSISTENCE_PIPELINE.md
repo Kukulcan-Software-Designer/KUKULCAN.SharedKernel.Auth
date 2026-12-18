@@ -19,8 +19,6 @@ AuthDbContext exposes DbSets for:
 
 - Users.
 - TenantMemberships.
-- FederatedIdentities.
-- FederatedIdentityLinks.
 - Modules.
 - Permissions.
 - BusinessRoles.
@@ -39,8 +37,6 @@ Auth overrides synchronous and asynchronous SaveChanges paths. Before delegating
 2. Normalize module, permission and business-role codes through AuthCodeNormalizer.
 3. Create a HUMAN actor for each newly added Auth user when no actor has been attached; ActorId and UserId are equal.
 4. Reject modifications or deletions of identity audit events.
-5. Reject modifications or deletions of permanent federated identity ownership.
-6. Reject deletion of federated link-history rows and permit only the one-way update that sets UnlinkedAtUtc from null to a value.
 7. Delegate to KukulcanDbContextBase and the shared EF Core persistence pipeline.
 
 Synchronous and asynchronous overloads apply the same invariants. Cancellation tokens are passed through to the asynchronous pipeline.
@@ -102,8 +98,6 @@ Some authentication flows must reconstruct all memberships for a known internal 
 The model and provider migrations enforce:
 - Unique canonical user email.
 - User/tenant membership relationships.
-- Permanent provider/subject ownership.
-- One active federated link period per provider/subject.
 - Role-permission relationships within one module.
 - Role assignments referencing a valid user/tenant membership.
 - At most one non-revoked assignment for a user/tenant/role tuple.

@@ -57,7 +57,7 @@ Re-enables a non-deleted account. It does not restore a logically deleted accoun
 
 ### Logical deletion
 
-Sets the account's logical deletion state while retaining user, tenant, actor, federated identity, assignment and audit history. Physical deletion is not the normal lifecycle operation.
+Sets the account's logical deletion state while retaining user, tenant, actor, assignment and audit history. Physical deletion is not the normal lifecycle operation.
 
 ### Restoration
 
