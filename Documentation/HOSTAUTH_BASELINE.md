@@ -147,3 +147,23 @@ Classification:
 - This baseline record does not authorize or perform any Pull Request, merge, package publication, or release.
 
 **Baseline conclusion:** the solution and existing Auth regression baseline are healthy. HostAuth is ready to proceed to the next technical foundation work, with its test projects still requiring meaningful tests before runtime behavior is implemented.
+
+## 10. HostAuth dependency contract — Issue #82
+
+The intended dependency direction is:
+
+```text
+KUKULCAN.SharedKernel.HostAuth
+  └── ProjectReference → KUKULCAN.SharedKernel.HostAuth.Hosting
+        └── PackageReference → KUKULCAN.SharedKernel.Auth (NuGet 2.0.0)
+```
+
+The two HostAuth test projects reference their corresponding production projects:
+
+- `HostAuth.Tests` → `HostAuth`
+- `HostAuth.Hosting.Tests` → `HostAuth.Hosting`
+
+The Auth dependency remains a NuGet package. A direct `ProjectReference` from `HostAuth.Hosting` to the Auth source project is explicitly not part of the approved architecture. This preserves the published package boundary and ensures the host consumes the same distributable Auth artifact as other KUKULCAN consumers.
+
+Issue #82 therefore verifies the existing dependency graph, rejects stale Auth package versions and reverse/circular HostAuth references, and records the build evidence. It does not require replacing the NuGet reference or introducing runtime behavior.
+
