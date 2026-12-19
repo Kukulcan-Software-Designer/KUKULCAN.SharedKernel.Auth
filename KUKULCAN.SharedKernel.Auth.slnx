@@ -10,7 +10,10 @@
     <File Path="Documentation\DOMAIN_EVENTS.md" />
     <File Path="Documentation\ECOSYSTEM_ARCHITECTURE.md" />
     <File Path="Documentation\HOSTAUTH_BASELINE.md" />
+    <File Path="Documentation\HOSTAUTH_CLAIM_PARSING.md" />
+    <File Path="Documentation\HOSTAUTH_CONFIGURATION.md" />
     <File Path="Documentation\HOSTAUTH_HTTP_CONTRACTS.md" />
+    <File Path="Documentation\HOSTAUTH_INTERNAL_CONTRACTS.md" />
     <File Path="Documentation\HOSTAUTH_TDD_PLAN.md" />
     <File Path="Documentation\HOSTAUTH_TEST_INFRASTRUCTURE.md" />
     <File Path="Documentation\HOSTAUTH_TEST_MATRIX.md" />
@@ -47,6 +50,7 @@
     <File Path="CODE_OF_CONDUCT.md" />
     <File Path="CONTRIBUTING.md" />
     <File Path="Directory.Build.props" />
+    <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="LICENSE" />
     <File Path="README.md" />
