@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - Develop
+      - Develop-2
 
 jobs:
   validate-scripts:
