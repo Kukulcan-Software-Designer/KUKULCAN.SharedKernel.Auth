@@ -21,7 +21,7 @@ Test layers:
 ## 2. Test identifiers and traceability
 
 | Requirement | Coverage area |
-|---|---|
+|-------------|---------------------------------------------------------------|
 | HTTP-01 | Route/method/version and request/response contract |
 | HTTP-02 | Local tenant catalog visibility and safe projection |
 | HTTP-03 | Local selected-tenant resolution |
@@ -37,7 +37,7 @@ Test layers:
 ## 3. HostAuth executable — tenant catalog
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|---------|----------------------------------------------------------------------|-----------------------------------------------------------------------------------|-------------|
 | CAT-001 | Request tenant catalog | 200 and only approved public tenant fields | HTTP |
 | CAT-002 | Catalog contains all tenants permitted by approved visibility policy | Exact approved scope; no extra tenant | Integration |
 | CAT-003 | Catalog includes disabled/deleted/internal-only tenant | Excluded unless explicitly approved | Security |
@@ -50,7 +50,7 @@ Test layers:
 ## 4. HostAuth executable — local authentication
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|---------|-------------------------------------------------------------------|-------------------------------------------------------------------|----------------------|
 | LOC-001 | Valid credentials and selected tenant membership | 200; HUMAN access token issued | HTTP integration |
 | LOC-002 | Valid credentials but user is not a member of selected tenant | 403; no token | HTTP integration |
 | LOC-003 | Invalid password | Generic 401; no token | HTTP integration |
@@ -80,7 +80,7 @@ Test layers:
 ## 6. JWT issuance and validation
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|---------|-----------------------------------------------------------|-------------------------------------------------------------------------|------------------|
 | JWT-001 | Issue HUMAN token | `sub=UserId`, `tenant_id=TenantId`, configured `iss/aud`, `iat/exp/jti` | Unit/integration |
 | JWT-002 | Token contains duplicate sub or tenant_id | Issuer never emits; validator rejects | Security |
 | JWT-003 | Token contains malformed/non-canonical GUID claims | 401 | Security |
@@ -109,7 +109,7 @@ Test layers:
 ## 7. HostAuth.Hosting — request context and pipeline
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|---------|------------------------------------------------------------|-----------------------------------------------------------------|------------------|
 | HST-001 | Hosting services registered with valid configuration | DI resolves required services | Integration |
 | HST-002 | Missing/invalid mandatory options | Startup validation fails clearly | Unit/integration |
 | HST-003 | Valid bearer token | Claims principal established | HTTP integration |
@@ -130,7 +130,7 @@ Test layers:
 ## 8. Persisted HUMAN context and RBAC enforcement
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|-----------|-----------------------------------------------------|-------------------------------------------------------------|------------------|
 | AUTHZ-001 | Active HUMAN user, actor, and membership | Context valid | Integration |
 | AUTHZ-002 | User inactive | 403; endpoint not executed | Integration |
 | AUTHZ-003 | User logically deleted | 403 | Integration |
@@ -153,7 +153,7 @@ Test layers:
 ## 9. HTTP errors, anti-enumeration, and security headers
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|---------|---------------------------------------------------|--------------------------------------------------------------|---------------|
 | ERR-001 | Invalid local credentials vs unknown email | Same status, public code, and response shape | Security |
 | ERR-002 | Unknown account vs invalid local credential | Same public authentication response where required by policy | Security |
 | ERR-003 | Missing/invalid bearer token | 401 Problem Details/challenge; no internal details | HTTP |
@@ -172,7 +172,7 @@ Test layers:
 ## 10. Distributed rate limiting and operational behavior
 
 | ID | Scenario | Expected result | Type |
-|---|---|---|---|
+|----------|--------------------------------------------------|------------------------------------------------------------------|-------------|
 | RATE-001 | Local login under configured limit | Request proceeds | Integration |
 | RATE-002 | Local login over configured limit | Throttled according to approved policy | Integration |
 | RATE-003 | Local login over configured limit | Throttled according to local authentication policy | Integration |

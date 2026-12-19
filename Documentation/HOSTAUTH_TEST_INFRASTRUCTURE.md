@@ -7,7 +7,7 @@
 ## 1. Test projects
 
 | Test project | Responsibility | Test framework |
-|---|---|---|
+|------------------------------------------------|-------------------------------------------------------------------------|------------------------------------------------------------|
 | `KUKULCAN.SharedKernel.HostAuth.Hosting.Tests` | Unit-level tests for reusable HostAuth.Hosting components and contracts | NUnit 5, NUnit3TestAdapter 6.3.1 |
 | `KUKULCAN.SharedKernel.HostAuth.Tests` | Host executable and real HTTP-pipeline tests | NUnit 5, NUnit3TestAdapter 6.3.1, WebApplicationFactory 10 |
 

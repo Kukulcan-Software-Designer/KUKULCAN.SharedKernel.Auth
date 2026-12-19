@@ -42,7 +42,7 @@ No functional code, middleware, endpoint, Auth contract, or test implementation 
 Do not start functional implementation until these decisions are closed:
 
 | Gate | Decision | Required outcome |
-|---|---|---|
+|------|---------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | G-01 | Tenant catalog visibility | Explicitly approve whether anonymous clients may see all database tenants or only active/publicly selectable tenants. |
 | G-03 | JWT cryptography | Approve algorithm, key type, storage, key identifier, rotation and rollover. |
 | G-04 | JWT lifetime | Approve maximum lifetime and clock skew. |
@@ -70,7 +70,7 @@ The selected tenant is a context request, not an authorization grant. No automat
 Use the existing scaffolded projects:
 
 | Project | Proposed test responsibility |
-|---|---|
+|------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `Source/KUKULCAN.SharedKernel.HostAuth.Hosting` | Reusable bearer validation, trusted contexts, persisted HUMAN validation and authorization integration. |
 | `Source/KUKULCAN.SharedKernel.HostAuth` | Executable authentication API, tenant catalog, local token issuance and operational endpoints. |
 | `Tests/KUKULCAN.SharedKernel.HostAuth.Hosting.Tests` | Hosting unit/integration/security tests. |
@@ -279,7 +279,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 Proposed gates, pending approval:
 
 | Area | Target |
-|---|---:|
+|------------------------------------|--------------------------------------------|
 | Security-critical claim parsing | 100% line / 100% branch |
 | Tenant/actor context derivation | 100% line / 100% branch |
 | HTTP error classification/mapping | 100% line / 100% branch |

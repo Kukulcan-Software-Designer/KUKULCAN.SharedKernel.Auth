@@ -11,7 +11,7 @@ The consuming host owns dependency injection, configuration sources, secret stor
 The Auth project currently declares:
 
 | Package | Version declaration | Purpose |
-|---|---:|---|
+|------------------------------------------|--------------------:|----------------------------------------|
 | KUKULCAN.SharedKernel | 1.0.0 | Shared platform contracts |
 | KUKULCAN.SharedKernel.Database | 1.1.0 | Common EF Core database infrastructure |
 | Microsoft.EntityFrameworkCore | 10.* | ORM |
@@ -25,7 +25,7 @@ Provider-specific EF Core providers are referenced by the corresponding migratio
 Auth persistence uses configuration supplied by KUKULCAN.SharedKernel.Database. The canonical environment-variable contract is:
 
 | Variable | Purpose | Example |
-|---|---|---|
+|--------------------------------------|---------------------------------------------|-------------------------------------|
 | KUKULCAN__DATABASE__PROVIDER | Selects the engine | PostgresSql, SqlServer, MySql |
 | KUKULCAN__DATABASE__CONNECTIONSTRING | Connection string for the selected database | Provider-specific connection string |
 

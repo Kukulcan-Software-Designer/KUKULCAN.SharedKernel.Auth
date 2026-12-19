@@ -17,7 +17,7 @@ Each suite publishes its own Cobertura artifact.
 The Auth 2.0.0 Release coverage run on 2026-12-18 completed all 287 tests successfully. It used the repository's Cobertura include/exclude policy and generated one report for each Auth test project.
 
 | Test suite | Line coverage | Branch coverage |
-|---|---:|---:|
+|------------------------|--------------:|----------------:|
 | Unit tests | 9.0% | 13.7% |
 | PostgreSQL integration | 93.4% | 72.6% |
 | SQL Server integration | 93.5% | 71.8% |
@@ -28,7 +28,7 @@ Combining the covered source lines across the four reports gives **96.9% line co
 Security-critical method coverage from the three real-provider reports:
 
 | Method | Line coverage | Branch coverage |
-|---|---:|---:|
+|------------------------------------|--------------:|----------------:|
 | `IsHumanContextValidAsync` | 100% | 100% |
 | `AuthorizeActorForGrantAsync` | 100% | 100% |
 | `AuthorizeActorForRevocationAsync` | 100% | 100% |

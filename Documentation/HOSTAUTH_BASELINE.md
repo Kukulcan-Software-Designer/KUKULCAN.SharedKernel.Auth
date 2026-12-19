@@ -16,7 +16,7 @@ No HostAuth runtime behavior, public Auth contract, database schema, or migratio
 ## 2. Environment
 
 | Item | Observed value |
-|---|---|
+|-----------------------|----------------------------------------------------------|
 | Machine | `lap01-kukulcan` |
 | OS / shell | Linux |
 | Selected .NET SDK | `10.0.405` |
@@ -29,7 +29,7 @@ No HostAuth runtime behavior, public Auth contract, database schema, or migratio
 All four HostAuth projects are present in `KUKULCAN.SharedKernel.Auth.slnx`.
 
 | Project | SDK | Target | Nullable | Warnings as errors | ASP.NET Core framework |
-|---|---|---|---|---|---|
+|------------------------------------------------------|-------------------------|-----------|----------|--------------------|--------------------------------------------------------|
 | `Source/KUKULCAN.SharedKernel.HostAuth.Hosting` | `Microsoft.NET.Sdk` | `net10.0` | enabled | true | Explicit `Microsoft.AspNetCore.App` FrameworkReference |
 | `Source/KUKULCAN.SharedKernel.HostAuth` | `Microsoft.NET.Sdk.Web` | `net10.0` | enabled | true | Supplied implicitly by Web SDK |
 | `Tests/KUKULCAN.SharedKernel.HostAuth.Hosting.Tests` | `Microsoft.NET.Sdk` | `net10.0` | enabled | true | No explicit FrameworkReference |
@@ -58,7 +58,7 @@ dotnet build KUKULCAN.SharedKernel.Auth.slnx --configuration Release --no-restor
 ```
 
 | Operation | Result | Warnings | Errors | Duration |
-|---|---|---:|---:|---:|
+|------------------------|---------------------------------|---------:|-------:|---------:|
 | Solution restore | passed; all projects up to date | — | — | — |
 | Debug solution build | passed | 0 | 0 | 39.96 s |
 | Release solution build | passed | 0 | 0 | 17.36 s |
@@ -82,7 +82,7 @@ dotnet test Tests/KUKULCAN.SharedKernel.Auth.MySQL.Integration/KUKULCAN.SharedKe
 ```
 
 | Suite | Passed | Failed | Skipped |
-|---|---:|---:|---:|
+|------------------------|--------:|-------:|--------:|
 | Auth Unit Tests | 80 | 0 | 0 |
 | PostgreSQL Integration | 74 | 0 | 0 |
 | SQL Server Integration | 67 | 0 | 0 |
@@ -96,7 +96,7 @@ All four suites passed. The database integration suites ran sequentially to avoi
 The current Auth 2.0.0 coverage evidence is already recorded in [COVERAGE.md](COVERAGE.md), from the 2026-12-18 Release coverage run (287 tests):
 
 | Suite | Line coverage | Branch coverage |
-|---|---:|---:|
+|-----------------------------|--------------:|----------------:|
 | Unit tests | 9.0% | 13.7% |
 | PostgreSQL Integration | 93.4% | 72.6% |
 | SQL Server Integration | 93.5% | 71.8% |
@@ -131,7 +131,7 @@ Classification:
 ## 8. TDD application for this verification issue
 
 | Stage | Outcome |
-|---|---|
+|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------|
 | TEST | Executed the existing Auth unit and three real-provider regression suites: 287/287 passed. |
 | RED | Not applicable: Issue #81 introduces no new runtime behavior or Auth contract. A fabricated failing test would not represent a missing requirement. |
 | Source | Added this baseline record only; no production source or test behavior changed. |
