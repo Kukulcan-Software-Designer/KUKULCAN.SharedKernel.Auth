@@ -17,6 +17,7 @@
     <File Path="Documentation\HOSTAUTH_HTTP_ERROR_MAPPING.md" />
     <File Path="Documentation\HOSTAUTH_INTERNAL_CONTRACTS.md" />
     <File Path="Documentation\HOSTAUTH_TDD_PLAN.md" />
+    <File Path="Documentation\HOSTAUTH_TENANT_CATALOG_VISIBILITY.md" />
     <File Path="Documentation\HOSTAUTH_TEST_INFRASTRUCTURE.md" />
     <File Path="Documentation\HOSTAUTH_TEST_MATRIX.md" />
     <File Path="Documentation\IDENTITY_AND_AUTHENTICATION.md" />
