@@ -9,6 +9,7 @@
     <File Path="Documentation\DATABASE_COMPATIBILITY.md" />
     <File Path="Documentation\DOMAIN_EVENTS.md" />
     <File Path="Documentation\ECOSYSTEM_ARCHITECTURE.md" />
+    <File Path="Documentation\GITHUB_MILESTONE_AUTO_CLOSURE.md" />
     <File Path="Documentation\HOSTAUTH_BASELINE.md" />
     <File Path="Documentation\HOSTAUTH_CLAIM_PARSING.md" />
     <File Path="Documentation\HOSTAUTH_CONFIGURATION.md" />
@@ -61,12 +62,22 @@
     <File Path="TESTS-Auditoria-Coverage.md" />
   </Folder>
   <Folder Name="/Solution Items/.github/" />
+  <Folder Name="/Solution Items/.github/scripts/">
+    <File Path=".github\scripts\close-completed-milestone.sh" />
+    <File Path=".github\scripts\delete-merged-branch.sh" />
+  </Folder>
   <Folder Name="/Solution Items/.github/workflows/">
+    <File Path=".github\workflows\branch-cleanup-tests.yml" />
     <File Path=".github\workflows\ci.yml" />
     <File Path=".github\workflows\client.yml" />
+    <File Path=".github\workflows\close-completed-milestones.yml" />
     <File Path=".github\workflows\coverage.yml" />
+    <File Path=".github\workflows\database-configuration-contract.yml" />
+    <File Path=".github\workflows\database-configuration-scripts.yml" />
     <File Path=".github\workflows\delete-merged-branches.yml" />
     <File Path=".github\workflows\integration-tests.yml" />
+    <File Path=".github\workflows\milestone-auto-closure-tests.yml" />
+    <File Path=".github\workflows\publish-nuget.yml" />
     <File Path=".github\workflows\unit-tests.yml" />
   </Folder>
   <Folder Name="/Source/">
@@ -89,6 +100,8 @@
     <Project Path="Tests/KUKULCAN.SharedKernel.HostAuth.Tests/KUKULCAN.SharedKernel.HostAuth.Tests.csproj" />
   </Folder>
   <Folder Name="/Tests/Scripts/">
+    <File Path="Tests\Scripts\test-close-completed-milestones.sh" />
+    <File Path="Tests\Scripts\test-delete-merged-branches.sh" />
     <File Path="Tests\Scripts\test_database_connection_tls_contract.py" />
   </Folder>
 </Solution>
