@@ -108,7 +108,15 @@ public sealed class HostAuthProblemDetailsMiddleware
                 Stopwatch.GetElapsedTime(startedTimestamp).TotalMilliseconds,
                 correlationId);
 
+            // Clearing a partially written response must not discard an authentication challenge
+            // already established by downstream authentication middleware.
+            var authenticationChallenges = context.Response.Headers.WWWAuthenticate;
             context.Response.Clear();
+            if (!StringValues.IsNullOrEmpty(authenticationChallenges))
+            {
+                context.Response.Headers.WWWAuthenticate = authenticationChallenges;
+            }
+
             context.Response.Headers[CorrelationHeaderName] = correlationId;
             context.Response.StatusCode = failure.StatusCode;
             context.Response.ContentType = "application/problem+json; charset=utf-8";

@@ -43,6 +43,24 @@ public sealed class HostAuthProblemDetailsMiddlewareTests
     }
 
     [Test]
+    public async Task Invoke_must_preserve_authentication_challenge_header_when_mapping_a_thrown_failure()
+    {
+        var context = CreateContext();
+        var middleware = CreateMiddleware(httpContext =>
+        {
+            httpContext.Response.Headers.WWWAuthenticate = "Bearer realm=\"hostauth\"";
+            return Task.FromException(new HostAuthFailureException(
+                HostAuthFailureKind.InvalidCredentials, "invalid credentials"));
+        });
+
+        await middleware.InvokeAsync(context);
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status401Unauthorized);
+        context.Response.Headers.WWWAuthenticate.ToString().Should().Be("Bearer realm=\"hostauth\"");
+        context.Response.ContentType.Should().StartWith("application/problem+json");
+    }
+
+    [Test]
     public async Task Invoke_must_not_distinguish_unknown_users_from_incorrect_credentials()
     {
         var unknownUser = await InvokeAsync(new HostAuthFailureException(
