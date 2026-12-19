@@ -1,0 +1,35 @@
+name: Branch Cleanup Safeguards
+
+on:
+  push:
+    paths:
+      - ".github/scripts/delete-merged-branch.sh"
+      - ".github/workflows/delete-merged-branches.yml"
+      - ".github/workflows/branch-cleanup-tests.yml"
+      - "Tests/Scripts/test-delete-merged-branches.sh"
+  pull_request:
+    branches:
+      - Develop
+      - Develop-2
+      - main
+    paths:
+      - ".github/scripts/delete-merged-branch.sh"
+      - ".github/workflows/delete-merged-branches.yml"
+      - ".github/workflows/branch-cleanup-tests.yml"
+      - "Tests/Scripts/test-delete-merged-branches.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-branch-cleanup:
+    name: Verify permanent branch protection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Run branch cleanup regression tests
+        shell: bash
+        run: bash Tests/Scripts/test-delete-merged-branches.sh
