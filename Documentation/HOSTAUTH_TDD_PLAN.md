@@ -43,7 +43,7 @@ Do not start functional implementation until these decisions are closed:
 
 | Gate | Decision | Required outcome |
 |------|---------------------------|-----------------------------------------------------------------------------------------------------------------------|
-| G-01 | Tenant catalog visibility | Explicitly approve whether anonymous clients may see all database tenants or only active/publicly selectable tenants. |
+| G-01 | Tenant catalog visibility | **APPROVED / CLOSED:** anonymous clients see active/selectable tenants from the current product deployment only. Inactive/suspended, deleted, internal-only and cross-product tenants are excluded. Public fields are `TenantId` + `DisplayName`; no Auth-membership filtering. See `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md`. |
 | G-03 | JWT cryptography | Approve algorithm, key type, storage, key identifier, rotation and rollover. |
 | G-04 | JWT lifetime | Approve maximum lifetime and clock skew. |
 | G-06 | Rate limiting | Approve distributed coordinator, key strategy, thresholds, partitioning and failure behavior. |
@@ -51,7 +51,11 @@ Do not start functional implementation until these decisions are closed:
 | G-08 | Hosting integration | Approve DI registration API and middleware/authorization integration mechanism. |
 | G-09 | Test gates | Approve coverage targets, provider matrix and CI execution requirements. |
 
-### 3.1 Tenant model to implement after approval
+### 3.1 Approved tenant visibility decision (G-01)
+
+The policy in `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md` is approved and closed. This closes the design gate only; it does not authorize implementation of the tenant catalog endpoint or its runtime adapter. Issue #89 owns the query, public DTO and HTTP endpoint; Issue #90 owns resource hardening.
+
+### 3.2 Tenant model to implement after approval
 
 **Local flow**
 
@@ -117,11 +121,11 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 ### Phase 2 — Local tenant catalog
 
-**Matrix coverage:** CAT-001 through CAT-008; HTTP-02.
+**Matrix coverage:** CAT-001 through CAT-011; HTTP-02.
 
 **RED tests first:**
 - Catalog returns only the approved tenant fields.
-- Visibility policy enforced for active/inactive/deleted/internal-only/cross-product tenants.
+- Visibility policy enforced for active/selectable, inactive, suspended, soft-deleted, hard-deleted, internal/administrative-only and cross-product tenant categories, including inclusion of active/selectable tenants with no Auth memberships.
 - No persistence metadata, connection details, secrets, or membership information leaks.
 - Dependency failure maps to 503.
 - Catalog response is bounded, deterministic, and safely serialized.
@@ -157,7 +161,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 **Exit criteria:** all local flow tests pass; no token is issued until Auth membership and HUMAN context checks succeed; tenant A/B isolation proven.
 
-### Phase 5 — HUMAN JWT issuance
+### Phase 4 — HUMAN JWT issuance
 
 **Matrix coverage:** JWT-001 through JWT-024; HTTP-04–06.
 
@@ -178,7 +182,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 **Exit criteria:** all token contract tests pass; all cryptographic/policy branches covered; no secrets or tokens logged; configuration is product-scoped.
 
-### Phase 6 — Hosting JWT validation and trusted contexts
+### Phase 5 — Hosting JWT validation and trusted contexts
 
 **Matrix coverage:** HST-001 through HST-012; JWT-003 through JWT-022.
 
@@ -201,7 +205,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 **Exit criteria:** all pipeline and isolation tests pass under parallel requests; malformed tokens and context spoofing fail closed.
 
-### Phase 7 — Persisted HUMAN context and RBAC integration
+### Phase 6 — Persisted HUMAN context and RBAC integration
 
 **Matrix coverage:** AUTHZ-001 through AUTHZ-018; HTTP-10.
 
@@ -223,7 +227,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 **Exit criteria:** context and RBAC integration tests pass; immediate revocation/expiry proven on all supported database providers.
 
-### Phase 8 — Rate limiting, HTTP hardening, observability and readiness
+### Phase 7 — Rate limiting, HTTP hardening, observability and readiness
 
 **Matrix coverage:** RATE-001 through RATE-008, ERR-001 through ERR-014, OPS-001 through OPS-005.
 
@@ -247,7 +251,7 @@ Keep existing Auth tests and contracts unchanged unless an independently approve
 
 **Exit criteria:** security and operational matrix passes; outage behavior is deterministic and fail-closed.
 
-### Phase 9 — Cross-provider and end-to-end regression
+### Phase 8 — Cross-provider and end-to-end regression
 
 **Matrix coverage:** all applicable cases in the matrix.
 
@@ -292,7 +296,7 @@ CI must build the full solution and execute unit, HTTP integration, and provider
 
 ## 8. Review and Git workflow
 
-1. Keep all work on `FEATURES/Reusable-HTTP-Authentication-Host` unless a separately approved branch strategy supersedes it.
+1. Keep all work on the issue-specific `FEATURES/...` branch created from `Develop-2`; do not implement this plan directly on a shared integration branch.
 2. Work only on the approved phase and its explicitly authorized scope.
 3. For each phase: add tests, run them to demonstrate RED, implement the smallest source change, demonstrate GREEN, then measure coverage.
 4. Run formatting, analyzers, `git diff --check`, and relevant regression tests.

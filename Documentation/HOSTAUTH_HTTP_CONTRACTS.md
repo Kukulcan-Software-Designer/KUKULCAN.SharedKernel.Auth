@@ -155,9 +155,11 @@ The response must include no password hash, provider credential, internal persis
 
 The local sign-in screen presents three controls: username/email, password, and a tenant selector. The selector is populated from the HostAuth tenant catalog before credentials are submitted. The user must choose one tenant; the local token request carries that selected tenant identifier.
 
-The proposed catalog operation is `GET /api/v1/auth/tenants`. It returns only the minimum public fields needed to identify a selectable tenant (for example, GUID and display name), with no database metadata, connection information, secrets, or membership data. The selector is not a user-specific membership list: the authentication attempt is the point at which Auth verifies whether the supplied credentials are valid for the selected tenant.
+The catalog operation defined for this contract is `GET /api/v1/auth/tenants`. It returns only the minimum public fields needed to identify a selectable tenant: `TenantId` (GUID) and `DisplayName`. It must not expose database metadata, connection information, secrets, memberships, user information, roles, permissions, internal identifiers, or other tenant metadata. The selector is not a user-specific membership list: the authentication attempt is the point at which Auth verifies whether the supplied credentials are valid for the selected tenant.
 
-The requested catalog scope is all existing tenants in the product database. This exposes tenant identifiers and display names to unauthenticated callers, so this visibility must be explicitly approved as a product security decision. The catalog must never disclose tenants belonging to another product deployment. Whether inactive, deleted, or internal-only tenant records are included must also be explicitly settled; the current proposal is to return only active selectable tenants.
+**Approved G-01 / HTTP-02 visibility policy:** the anonymous catalog includes every tenant that is active and selectable in the authoritative catalog belonging to the current product deployment. It excludes inactive or suspended tenants, soft-deleted or hard-deleted tenants, internal/administrative-only tenants, and tenants belonging to any other product or deployment. An active/selectable tenant remains listed even when it currently has no Auth users or memberships; filtering by the unauthenticated caller's memberships is prohibited. The product-owned catalog adapter is responsible for applying these lifecycle and deployment-boundary rules before returning descriptors. This policy does not create a tenant table or lifecycle model in Auth.
+
+This policy intentionally reveals only a stable tenant identifier and public display name to anonymous clients so the local sign-in UI can offer an explicit tenant choice. Selection is not authentication, membership proof, or authorization. Auth independently validates credentials and persisted membership for the exact selected tenant. The category-by-category acceptance-test mapping is recorded in `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md` and `HOSTAUTH_TEST_MATRIX.md`.
 
 ### 7.2 Mandatory invariant
 
@@ -350,7 +352,7 @@ The following decisions must be reviewed and approved before functional implemen
 | ID | Decision | Current position |
 |---------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | HTTP-01 | Public route names and API version prefix | Proposed routes in section 4; approval required. |
-| HTTP-02 | Local tenant catalog exposure | UI requires a tenant selector; approval required on whether every existing tenant may be listed publicly or only active/publicly selectable tenants. |
+| HTTP-02 | Local tenant catalog exposure | **Approved:** anonymous listing includes active/selectable tenants in the current product deployment only; inactive/suspended, deleted, internal-only and cross-product tenants are excluded. Public projection is `TenantId` + `DisplayName`; no membership filtering. See `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md`. |
 | HTTP-04 | JWT signing algorithm and key type | Explicit allowlist required; exact choice pending security approval. |
 | HTTP-05 | Signing-key storage, key identifier, rotation, and rollover | Required; exact operational policy pending. |
 | HTTP-06 | Access-token lifetime and clock skew | Configuration-driven; concrete values pending. |
@@ -366,7 +368,7 @@ No implementation may resolve an open decision by silently trusting client-suppl
 This contract is ready for implementation planning only when:
 
 - The two token issuance routes and the tenant catalog route, including their request/response semantics, are approved.
-- The local tenant catalog visibility policy is approved.
+- The local tenant catalog visibility policy is approved as documented in `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md` (G-01 / HTTP-02).
 - The HUMAN claim contract and token-signing/key-management policy are approved.
 - The local failure mappings and anti-enumeration behavior are approved.
 - The protected-request validation order and current RBAC evaluation requirements are approved.

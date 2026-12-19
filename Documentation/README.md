@@ -14,6 +14,7 @@ This directory contains the technical documentation for the .NET 10 Auth class l
 - [ACTORS_AND_USER_LIFECYCLE.md](ACTORS_AND_USER_LIFECYCLE.md) — HUMAN/SERVICE/SYSTEM actor model and user activation, deletion and restoration.
 - [JWT_HUMAN_INTEGRATION.md](JWT_HUMAN_INTEGRATION.md) — approved HUMAN JWT claims, host validation sequence, Auth context validation and HTTP failure mapping.
 - [PUBLIC_API_AND_ERROR_CONTRACTS.md](PUBLIC_API_AND_ERROR_CONTRACTS.md) — public service contracts, signatures, results and exception families.
+- [HOSTAUTH_TENANT_CATALOG_VISIBILITY.md](HOSTAUTH_TENANT_CATALOG_VISIBILITY.md) — approved G-01 / HTTP-02 tenant visibility policy and policy-to-test traceability.
 
 ## 3. Authorization and tenant isolation
 
