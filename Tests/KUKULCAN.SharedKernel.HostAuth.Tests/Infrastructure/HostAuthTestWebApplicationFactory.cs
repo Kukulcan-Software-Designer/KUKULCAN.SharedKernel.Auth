@@ -15,6 +15,13 @@ public sealed class HostAuthTestWebApplicationFactory : WebApplicationFactory<Pr
     private readonly HostAuthTestIdentityFixture _identity = new();
     private readonly ManualTimeProvider _timeProvider =
         new(HostAuthTestIdentityFixture.FixedUtcNow);
+    private readonly IReadOnlyDictionary<string, string?> _configurationOverrides;
+
+    public HostAuthTestWebApplicationFactory(
+        IReadOnlyDictionary<string, string?>? configurationOverrides = null)
+    {
+        _configurationOverrides = configurationOverrides ?? new Dictionary<string, string?>();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -22,11 +29,36 @@ public sealed class HostAuthTestWebApplicationFactory : WebApplicationFactory<Pr
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.Sources.Clear();
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            var settings = new Dictionary<string, string?>
             {
                 ["Logging:LogLevel:Default"] = "Critical",
-                ["AllowedHosts"] = "*"
-            });
+                ["AllowedHosts"] = "*",
+                ["HostAuth:Product:ProductId"] = "hostauth-test-product",
+                ["HostAuth:Jwt:Issuer"] = "https://issuer.hostauth.invalid",
+                ["HostAuth:Jwt:Audience"] = "hostauth-test-api",
+                ["HostAuth:Jwt:SigningKeyReference"] = "test-secret-store://hostauth/signing-key",
+                ["HostAuth:Jwt:KeyId"] = "hostauth-test-key",
+                ["HostAuth:Jwt:AllowedAlgorithms:0"] = "test-algorithm-placeholder",
+                ["HostAuth:Jwt:MaximumLifetimeSeconds"] = "900",
+                ["HostAuth:Jwt:ClockSkewSeconds"] = "30",
+                ["HostAuth:TenantCatalog:CacheDurationSeconds"] = "0",
+                ["HostAuth:RateLimiting:Provider"] = "test-distributed-provider",
+                ["HostAuth:RateLimiting:PermitLimit"] = "10",
+                ["HostAuth:RateLimiting:WindowSeconds"] = "60",
+                ["HostAuth:RateLimiting:IsDistributed"] = "true",
+                ["HostAuth:RateLimiting:FailClosed"] = "true",
+                ["HostAuth:Cors:AllowedOrigins:0"] = "https://portal.hostauth.invalid",
+                ["HostAuth:Cors:AllowCredentials"] = "false",
+                ["HostAuth:Diagnostics:CorrelationHeaderName"] = "X-Correlation-ID",
+                ["HostAuth:Diagnostics:IncludeSensitiveDetails"] = "false"
+            };
+
+            foreach (var setting in _configurationOverrides)
+            {
+                settings[setting.Key] = setting.Value;
+            }
+
+            configuration.AddInMemoryCollection(settings);
         });
 
         builder.ConfigureTestServices(services =>
