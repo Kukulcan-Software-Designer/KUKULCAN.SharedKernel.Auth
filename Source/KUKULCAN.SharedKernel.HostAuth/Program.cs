@@ -1,4 +1,5 @@
 using KUKULCAN.SharedKernel.HostAuth.Configuration;
+using KUKULCAN.SharedKernel.HostAuth.Hosting.Http;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,8 @@ builder.Services
     .ValidateOnStart();
 
 var app = builder.Build();
+
+app.UseHostAuthProblemDetails();
 
 app.Run();
 

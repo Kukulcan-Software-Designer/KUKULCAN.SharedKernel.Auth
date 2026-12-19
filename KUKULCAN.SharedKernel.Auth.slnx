@@ -13,6 +13,7 @@
     <File Path="Documentation\HOSTAUTH_CLAIM_PARSING.md" />
     <File Path="Documentation\HOSTAUTH_CONFIGURATION.md" />
     <File Path="Documentation\HOSTAUTH_HTTP_CONTRACTS.md" />
+    <File Path="Documentation\HOSTAUTH_HTTP_ERROR_MAPPING.md" />
     <File Path="Documentation\HOSTAUTH_INTERNAL_CONTRACTS.md" />
     <File Path="Documentation\HOSTAUTH_TDD_PLAN.md" />
     <File Path="Documentation\HOSTAUTH_TEST_INFRASTRUCTURE.md" />

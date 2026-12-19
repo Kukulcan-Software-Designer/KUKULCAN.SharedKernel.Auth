@@ -265,9 +265,23 @@ The precise middleware/endpoint-filter/authorization-handler composition is part
 
 The distinction between 503 and 500 is mandatory. Database/security dependency unavailability must not be flattened into 403 or an unclassified 500.
 
-The public response should use a consistent Problem Details representation. A stable, non-sensitive public error code may be included where it does not disclose account existence or security-sensitive state. Internal Auth error codes, exception messages, provider responses, SQL details, signing-key information, and stack traces must not be returned.
+The public response uses the RFC 9457 Problem Details representation with content type `application/problem+json; charset=utf-8`. The standard members are `type` (`about:blank`), `title`, `status`, `detail`, and `instance` (request path without query-string values). The implementation adds stable `code` and `correlationId` extensions. Error responses use `Cache-Control: no-store`.
 
-All responses should carry or propagate a correlation/trace identifier. Logs must not include passwords, provider credentials, bearer tokens, signing keys, or full sensitive request bodies.
+The initial stable public codes are:
+
+| Public code | Status | Meaning |
+|--------------------------|-------:|--------------------------------------------------------------------------------------------------------------|
+| `authentication_failed` | 401 | Credentials could not be validated; unknown account and incorrect credentials have the same public response. |
+| `access_denied` | 403 | HUMAN context is invalid for the selected tenant or the identity lacks permission. |
+| `dependency_unavailable` | 503 | A required Auth/security dependency is unavailable. |
+| `invalid_request` | 400 | The request representation cannot be processed. |
+| `internal_error` | 500 | An unexpected failure occurred. |
+
+Internal Auth error codes, exception messages/types, provider responses, SQL details, signing-key information, and stack traces must not be returned. Controlled application results must be translated into explicit HostAuth failure classifications; arbitrary exception messages must never determine a public code. `Auth.InvalidCredentials` maps to the generic 401 response, while `Auth.NoTenantAccess` maps to the generic 403 access-denied response. Dependency failures remain 503 and must not be flattened into 401, 403, or 500.
+
+All responses carry a validated `X-Correlation-ID` header. A single inbound value is propagated only if it is 1–128 ASCII characters from `[A-Za-z0-9._-]`; missing, duplicated, oversized, or malformed values are replaced with a safe trace identifier or generated GUID. The same value is exposed in the Problem Details `correlationId` extension, `HttpContext.TraceIdentifier`, and the request logging scope. Logs include operation category, outcome/classification, elapsed time, HTTP method where applicable, and correlation ID. Passwords, provider credentials, bearer tokens, signing keys, query strings, and full sensitive request bodies must not be logged by the middleware. Exception objects are retained only in protected server-side diagnostics.
+
+The reusable implementation and complete mapping table are documented in `HOSTAUTH_HTTP_ERROR_MAPPING.md`.
 
 ### 10.3 Authentication failure normalization
 
@@ -334,7 +348,7 @@ These are not implied by the existence of corresponding Auth domain services.
 The following decisions must be reviewed and approved before functional implementation begins:
 
 | ID | Decision | Current position |
-|---|---|---|
+|---------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | HTTP-01 | Public route names and API version prefix | Proposed routes in section 4; approval required. |
 | HTTP-02 | Local tenant catalog exposure | UI requires a tenant selector; approval required on whether every existing tenant may be listed publicly or only active/publicly selectable tenants. |
 | HTTP-04 | JWT signing algorithm and key type | Explicit allowlist required; exact choice pending security approval. |
@@ -342,7 +356,7 @@ The following decisions must be reviewed and approved before functional implemen
 | HTTP-06 | Access-token lifetime and clock skew | Configuration-driven; concrete values pending. |
 | HTTP-07 | Provider credential wire formats and provider-specific audience configuration | Must match existing Auth adapters; publish exact supported formats. |
 | HTTP-08 | Distributed rate-limit technology, keys, thresholds, and fail-closed behavior | Fail closed is approved; concrete policies and technology pending. |
-| HTTP-09 | Public Problem Details schema and stable public error codes | Generic anti-enumeration behavior and status distinctions are approved; schema details pending. |
+| HTTP-09 | Public Problem Details schema and stable public error codes | Implemented for Issue #87 in `HOSTAUTH_HTTP_ERROR_MAPPING.md`; detailed contract remains subject to design-document review. |
 | HTTP-10 | Exact Hosting integration API and middleware/handler placement | Required behavior is specified; C# API and pipeline mechanism belong to the Hosting architecture. |
 
 No implementation may resolve an open decision by silently trusting client-supplied tenant/actor data, adding unapproved Auth contracts, weakening the HUMAN JWT contract, or introducing refresh/session behavior.
