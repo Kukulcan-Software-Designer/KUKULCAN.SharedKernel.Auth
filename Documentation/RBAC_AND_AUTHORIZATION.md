@@ -7,7 +7,7 @@ Auth implements tenant-scoped RBAC using persisted modules, permissions, busines
 ## 2. Catalog model
 
 | Entity | Scope and responsibility |
-|---|---|
+|----------------------------------|-----------------------------------------------------------------|
 | AuthModuleEntity | Shared functional module |
 | AuthPermissionEntity | Atomic permission belonging to exactly one module |
 | AuthBusinessRoleEntity | Shared business role belonging to exactly one module |

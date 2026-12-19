@@ -9,7 +9,7 @@ Auth separates the internal user account from the actor that performs an operati
 AuthActorType defines three persisted actor kinds:
 
 | Type | Meaning | Interactive HUMAN JWT profile |
-|---|---|---|
+|---------|---------------------------------------------------------------------------|-----------------------------------------|
 | HUMAN | Person authenticated by a consuming host and associated with an Auth user | Supported |
 | SERVICE | Authenticated application or automation service | Not covered by the first HUMAN contract |
 | SYSTEM | Internal Auth operation | Not an interactive user profile |

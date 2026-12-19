@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Documentation/">
+    <File Path="Documentation\ACTORS_AND_USER_LIFECYCLE.md" />
     <File Path="Documentation\ARCHITECTURE.md" />
     <File Path="Documentation\ARCHITECTURE_DECISIONS.md" />
     <File Path="Documentation\AUDITING.md" />
@@ -7,11 +8,21 @@
     <File Path="Documentation\COVERAGE.md" />
     <File Path="Documentation\DATABASE_COMPATIBILITY.md" />
     <File Path="Documentation\DOMAIN_EVENTS.md" />
+    <File Path="Documentation\ECOSYSTEM_ARCHITECTURE.md" />
+    <File Path="Documentation\HOSTAUTH_BASELINE.md" />
+    <File Path="Documentation\HOSTAUTH_HTTP_CONTRACTS.md" />
+    <File Path="Documentation\HOSTAUTH_TDD_PLAN.md" />
+    <File Path="Documentation\HOSTAUTH_TEST_INFRASTRUCTURE.md" />
+    <File Path="Documentation\HOSTAUTH_TEST_MATRIX.md" />
+    <File Path="Documentation\IDENTITY_AND_AUTHENTICATION.md" />
     <File Path="Documentation\IMMUTABILITY.md" />
     <File Path="Documentation\PERSISTENCE_PIPELINE.md" />
+    <File Path="Documentation\PUBLIC_API_AND_ERROR_CONTRACTS.md" />
+    <File Path="Documentation\RBAC_AND_AUTHORIZATION.md" />
     <File Path="Documentation\README.md" />
     <File Path="Documentation\TENANCY.md" />
     <File Path="Documentation\TESTING.md" />
+    <File Path="Documentation\JWT_HUMAN_INTEGRATION.md" />
     <File Path="Documentation\MIGRATIONS.md" />
   </Folder>
   <Folder Name="/Documentation/Functional/">

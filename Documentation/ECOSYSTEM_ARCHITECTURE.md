@@ -74,7 +74,7 @@ Provides internationalization capabilities as an independently consumed HTTP ser
 The current direct package dependencies declared by the Auth project are:
 
 | Dependency | Current declaration | Purpose |
-|---|---:|---|
+|------------------------------------------|--------------------:|----------------------------------------|
 | KUKULCAN.SharedKernel | 1.0.0 | Shared platform contracts |
 | KUKULCAN.SharedKernel.Database | 1.1.0 | Common EF Core database infrastructure |
 | Microsoft.EntityFrameworkCore | 10.* | ORM |
@@ -105,7 +105,7 @@ JsonEngine and I18N may be consumed by the wider product architecture, but are n
 ## 4. Responsibility matrix
 
 | Concern | Auth library | HostAuth / consuming host | Product |
-|---|---|---|---|
+|--------------------------------|---------------------------------------------------------------------------|------------------------------------------------|---------------------------------------------------------|
 | Local password verification | Implements | Calls and adapts | Defines UX and product flow |
 | Local credential verification | Validates the supplied password against the persisted local password hash | Calls Auth and maps the authentication outcome | Defines the sign-in experience and collects credentials |
 | Internal user | Owns model and rules | Supplies authenticated context for management | Consumes identity |

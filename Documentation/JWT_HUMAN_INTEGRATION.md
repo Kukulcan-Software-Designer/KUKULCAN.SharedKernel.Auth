@@ -24,14 +24,14 @@ The planned KUKULCAN.SharedKernel.HostAuth may later provide a reusable ASP.NET 
 The approved HUMAN token contains the following identity claims:
 
 | Claim | Cardinality | Contract |
-|---|---|---|
+|-----------|-------------|----------------------------------------|
 | sub | Exactly one | Canonical GUID for the internal UserId |
 | tenant_id | Exactly one | Canonical GUID for the active tenant |
 
 The required standard JWT claims are:
 
 | Claim | Cardinality | Contract |
-|---|---|---|
+|-------|---------------------------------|----------------------------------------------------------------------------------------|
 | iss | Exactly one | Must match a configured trusted issuer |
 | aud | One JSON claim; string or array | Must include the configured audience; additional audiences follow explicit host policy |
 | exp | Exactly one | Required expiration NumericDate |
@@ -91,7 +91,7 @@ The host must call the persisted authorization contract on protected operations 
 HTTP mapping belongs to the host. The host must preserve failure classification rather than converting every internal failure into one status.
 
 | Condition | Auth/host meaning | Typical HTTP mapping |
-|---|---|---|
+|-----------------------------------------------------------------------------|-----------------------------------------------------|----------------------|
 | Missing/invalid token, signature, issuer, audience, lifetime | Authentication failure | 401 |
 | Missing, duplicate, malformed or non-canonical sub/tenant_id | Invalid authenticated identity context | 401 |
 | User/actor inactive, deleted, missing membership or insufficient permission | Authenticated identity lacks valid context/access | 403 |

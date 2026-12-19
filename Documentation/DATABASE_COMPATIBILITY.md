@@ -23,7 +23,7 @@ A provider's general ability to connect to an engine does not, by itself, make t
 ## 2. Database engine compatibility matrix
 
 | Engine | Provider/feature technical floor | Initial KUKULCAN production baseline | Exact migration lifecycle test | Status at this revision |
-|---|---|---|---|---|
+|------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------|------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | MySQL Community Server | Connector/NET documents MySQL 8.0+. Auth requires enforced `CHECK` constraints; MySQL enforces them from 8.0.16. | MySQL 8.4 LTS | MySQL 8.4.13 Community Server | **Verified on 8.4.13.** The 8.4 LTS line is the initial production baseline; 9.7 LTS and Innovation releases require separate KUKULCAN validation. |
 | PostgreSQL | Npgsql EF Core 10 documentation does not set a specific server minimum. The PostgreSQL project currently supports major versions 15–19. | PostgreSQL 16 | PostgreSQL 16.15 | **Verified on 16.15.** PostgreSQL 15, 17, 18 and 19 are not yet part of the KUKULCAN migration lifecycle test evidence. |
 | Microsoft SQL Server | Microsoft documents the EF Core SQL Server provider for SQL Server 2019 and later. | SQL Server 2022 | SQL Server 2022 CU14, build 16.0.4135.4, Developer Edition | **Verified on 2022 CU14.** SQL Server 2019 and 2025 require separate KUKULCAN validation. |
@@ -42,7 +42,7 @@ A provider's general ability to connect to an engine does not, by itself, make t
 The following local containers are development infrastructure only; they are not production servers and are not part of the tested KUKULCAN matrix:
 
 | Local container | Observed engine build | Result |
-|---|---|---|
+|-------------------|---------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
 | `mySQL` | MySQL Community Server 26.7.0 | Not tested by the Auth migration lifecycle suite. MySQL 26.7.0 is a calendar-versioned Innovation release; it is not the selected LTS baseline. |
 | `myPostgres` | PostgreSQL 18.6 | Not tested by the Auth migration lifecycle suite. |
 | `mySQLServer2025` | SQL Server 2025 CU9, 17.0.5015.4, Enterprise Evaluation | Not tested by the Auth migration lifecycle suite. |
@@ -54,7 +54,7 @@ Do not use floating image tags such as `latest` as evidence of a stable compatib
 The repository targets `net10.0`. The following package versions were resolved from the migration projects during this review (2026-12-06):
 
 | Component | PostgreSQL | SQL Server | MySQL |
-|---|---|---|---|
+|------------------------------|----------------------------------------------------|-----------------------------------------------------------|-----------------------------------------------|
 | EF Core runtime / relational | 10.0.13 | 10.0.13 | 10.0.13 |
 | EF Core provider | `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.3 | `Microsoft.EntityFrameworkCore.SqlServer` 10.0.13 | `MySql.EntityFrameworkCore` 10.0.12 |
 | ADO.NET driver | `Npgsql` 10.0.3 | `Microsoft.Data.SqlClient` dependency of provider 10.0.13 | `MySql.Data` 26.10.0 |
@@ -277,7 +277,7 @@ For MySQL, the gate additionally records binary logging state/format, the trust 
 ## 10. Current evidence summary
 
 | Evidence | MySQL 8.4.13 | PostgreSQL 16.15 | SQL Server 2022 CU14 |
-|---|---:|---:|---:|
+|------------------------------------------------------------|-------------:|------------------:|---------------------:|
 | Full forward migration | Pass | Pass | Pass |
 | Full `database update 0` on disposable database | Pass | Pass | Pass |
 | Auth objects removed after rollback | Pass | Pass | Pass |

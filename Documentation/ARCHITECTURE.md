@@ -37,7 +37,7 @@ The Auth project does not directly reference JsonEngine or I18N. HostAuth projec
 ## 4. Main implementation areas
 
 | Area | Main contracts / implementation | Responsibility |
-|---|---|---|
+|---------------------------|--------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | Local authentication | LocalAuthenticationService, ILocalUserStore, IPasswordHasher | Validate local credentials and tenant access |
 | Tenant context validation | ITenantContext, AuthTenantMembershipEntity | Verify the selected tenant against persisted membership |
 | Passwordless accounts | Nullable PasswordHash | Preserve legacy account records; reject local sign-in until password is provisioned |

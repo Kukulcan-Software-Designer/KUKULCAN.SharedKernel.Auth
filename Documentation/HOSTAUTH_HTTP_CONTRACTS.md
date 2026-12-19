@@ -18,7 +18,7 @@ The contract must consume the existing public Auth APIs without changing their s
 The approved hybrid architecture has two independently built projects:
 
 | Project | Responsibility |
-|---|---|
+|------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `KUKULCAN.SharedKernel.HostAuth` | Executable ASP.NET Core application. Exposes the authentication HTTP endpoints and issues product-scoped HUMAN access tokens. |
 | `KUKULCAN.SharedKernel.HostAuth.Hosting` | Reusable ASP.NET Core integration library. Supplies bearer validation, trusted request context, persisted HUMAN validation, and RBAC authorization integration to product API hosts. |
 | `KUKULCAN.SharedKernel.Auth` | Owns persisted identity, local authentication, tenant membership, HUMAN context validation, current RBAC decisions, and security audit contracts. |
@@ -65,7 +65,7 @@ The initial deployment model remains one HostAuth deployment and security config
 ### 4.1 Authentication operations
 
 | Method | Route | Authentication | Purpose |
-|---|---|---|---|
+|--------|----------------------------|-------------------------|------------------------------------------------------------------------------------------------------------|
 | GET | `/api/v1/auth/tenants` | Anonymous; rate-limited | Return the selectable tenant catalog for the local sign-in screen. |
 | POST | `/api/v1/auth/token/local` | Anonymous; rate-limited | Authenticate a local account in the tenant explicitly selected by the user and issue a HUMAN access token. |
 
@@ -176,7 +176,7 @@ A token issued for tenant A must never be used to access tenant B. The old token
 The token issuer must implement the approved HUMAN claim contract:
 
 | Claim | Cardinality | Value |
-|---|---|---|
+|-------------|---------------------------------|-------------------------------------------------------------------|
 | `sub` | Exactly one | Internal Auth `UserId`, canonical lowercase GUID in D format. |
 | `tenant_id` | Exactly one | Resolved active `TenantId`, canonical lowercase GUID in D format. |
 | `iss` | Exactly one | Configured trusted issuer. |
@@ -246,13 +246,13 @@ The precise middleware/endpoint-filter/authorization-handler composition is part
 ### 10.1 Successful responses
 
 | Operation | Status |
-|---|---|
+|----------------------|----------|
 | Local token issuance | `200 OK` |
 
 ### 10.2 Failure mapping
 
 | Condition | HTTP status | Public behavior |
-|---|---:|---|
+|----------------------------------------------------------------------------------------------------|------------:|----------------------------------------------------------------------------------|
 | Missing bearer token, invalid signature, issuer, audience, lifetime, or unsupported algorithm | 401 | Generic authentication challenge. |
 | Missing, duplicate, malformed, or non-canonical required identity claims | 401 | Generic authentication challenge. |
 | Invalid local credentials | 401 | Generic authentication failure; no account-existence disclosure. |
