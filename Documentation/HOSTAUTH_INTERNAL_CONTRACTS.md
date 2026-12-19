@@ -81,7 +81,7 @@ public sealed record HostAuthTenantDescriptor(
 
 The contract is intentionally minimal: stable tenant ID and safe display name. It must not expose connection strings, credentials, internal database routing details or unrelated tenant metadata.
 
-`GetAllAsync` is a pre-authentication operation and returns all tenant records considered to exist in the authoritative catalog. It must not filter by the unauthenticated caller's Auth memberships, because the caller has not yet been identified. Exact treatment of soft-deleted, suspended or otherwise non-selectable catalog records remains an explicit decision (see Section 10); no filtering rule is silently introduced here.
+`GetAllAsync` is a pre-authentication operation and returns only active/selectable tenant records from the authoritative catalog for the current product deployment. It must not filter by the unauthenticated caller's Auth memberships, because the caller has not yet been identified. The catalog owner/adapter excludes inactive or suspended, soft-deleted or hard-deleted, internal/administrative-only, and cross-product tenants. An active/selectable tenant is included even if it currently has no Auth users or memberships. The adapter returns only the minimal `TenantId` and `DisplayName` descriptor; the visibility decision is recorded in `HOSTAUTH_TENANT_CATALOG_VISIBILITY.md`.
 
 `GetByIdAsync` rechecks a submitted selection against the current catalog. A tenant ID supplied by the client is never accepted merely because it is a valid GUID or was present in an earlier listing.
 
@@ -224,9 +224,9 @@ The composition root must reject captive scoped dependencies and duplicate regis
 The following are intentionally not invented or silently fixed by Issue #83:
 
 1. **Tenant catalog adapter:** exact product repository/service, database, schema and deployment boundary that implements `IHostAuthTenantCatalog`.
-2. **Catalog visibility lifecycle:** whether suspended, disabled, soft-deleted or pending tenants count as existing/selectable. The user-required baseline is all existing catalog tenants, independent of the unauthenticated caller's membership; the catalog owner must define lifecycle semantics.
-3. **Public tenant listing policy:** exact HTTP route, caching policy, pagination (if needed), rate limits and abuse monitoring. The list must remain minimal and pre-authentication.
-4. **Tenant descriptor metadata:** whether `DisplayName` alone is sufficient or a stable human-readable code is also required. No tenant database schema is assumed here.
+2. **Catalog visibility lifecycle (G-01): RESOLVED.** Only active/selectable tenants from the current product deployment are listed. Inactive/suspended, soft-deleted/hard-deleted, internal/administrative-only and cross-product tenants are excluded. Active/selectable tenants are not filtered by Auth memberships or user count.
+3. **Public tenant listing policy:** the route and public descriptor are specified in `HOSTAUTH_HTTP_CONTRACTS.md`: `GET /api/v1/auth/tenants`, `TenantId` + `DisplayName`, pre-authentication. Caching, pagination (if needed), rate limits and abuse monitoring remain for their respective implementation/security issues.
+4. **Tenant descriptor metadata: RESOLVED for the initial contract.** `TenantId` and `DisplayName` are the only public fields. No additional code, tenant database schema or persistence model is assumed.
 5. **Token issuer placement:** concrete issuer implementation in HostAuth.Hosting versus a host-supplied adapter in the executable/product composition root.
 6. **Signing technology and rotation:** exact key type, algorithm allow-list, key identifier, rotation overlap and optional public-key/JWKS publication model.
 7. **Configuration schema:** options class/section names, environment variable names, secret-store integration and per-environment validation policy.

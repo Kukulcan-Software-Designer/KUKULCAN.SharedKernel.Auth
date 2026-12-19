@@ -38,14 +38,33 @@ Test layers:
 
 | ID | Scenario | Expected result | Type |
 |---------|----------------------------------------------------------------------|-----------------------------------------------------------------------------------|-------------|
-| CAT-001 | Request tenant catalog | 200 and only approved public tenant fields | HTTP |
-| CAT-002 | Catalog contains all tenants permitted by approved visibility policy | Exact approved scope; no extra tenant | Integration |
-| CAT-003 | Catalog includes disabled/deleted/internal-only tenant | Excluded unless explicitly approved | Security |
-| CAT-004 | Catalog includes tenant from another product deployment | Excluded | Security |
-| CAT-005 | Catalog serialization | No connection strings, DB metadata, secrets, memberships, or internal identifiers | Security |
-| CAT-006 | Catalog dependency unavailable | 503; no empty-success response | HTTP |
-| CAT-007 | Catalog rate limit exceeded | Configured throttling response; no bypass | HTTP |
-| CAT-008 | Tenant display names contain markup/control characters | Safe serialization; no executable content | Security |
+| CAT-001 | Request tenant catalog | 200 and only approved public tenant fields (`TenantId`, `DisplayName`) | HTTP |
+| CAT-002 | Active/selectable tenant in the current product deployment | Included exactly once | Integration |
+| CAT-003 | Inactive or suspended tenant | Excluded | Security |
+| CAT-004 | Soft-deleted or hard-deleted tenant | Excluded | Security |
+| CAT-005 | Internal/administrative-only tenant | Excluded | Security |
+| CAT-006 | Tenant belonging to another product/deployment | Excluded; no cross-product disclosure | Security |
+| CAT-007 | Active/selectable tenant has no Auth users or memberships | Included; catalog is not membership-filtered | Security |
+| CAT-008 | Catalog projection/serialization | Only `TenantId` and `DisplayName`; no connection strings, DB metadata, secrets, memberships, users, roles, permissions or internal identifiers | Security |
+| CAT-009 | Catalog dependency unavailable | 503; no empty-success response | HTTP |
+| CAT-010 | Catalog rate limit exceeded | Configured throttling response; no bypass | HTTP |
+| CAT-011 | Tenant display names contain markup/control characters | Safely encoded as text; no executable content | Security |
+
+### 3.1 G-01 / HTTP-02 policy-to-test traceability
+
+| Policy category | Approved decision | Acceptance test |
+|---|---|---|
+| Active and selectable, current deployment | Include | CAT-002 |
+| Inactive | Exclude | CAT-003 |
+| Suspended | Exclude | CAT-003 |
+| Soft-deleted | Exclude | CAT-004 |
+| Hard-deleted | Exclude | CAT-004 |
+| Internal/administrative-only | Exclude | CAT-005 |
+| Other product/deployment | Exclude | CAT-006 |
+| Active/selectable but no Auth users or memberships | Include; never filter by caller membership | CAT-007 |
+| Public projection | `TenantId` and `DisplayName` only | CAT-001, CAT-008 |
+
+These are acceptance scenarios for the catalog implementation in Issue #89. Issue #88 records the approved policy and traceability; it does not introduce a runtime endpoint, adapter, or behavior test ahead of that implementation.
 
 ## 4. HostAuth executable — local authentication
 
@@ -216,7 +235,7 @@ Coverage is necessary but does not replace the security and negative tests in th
 
 Before the corresponding test suites can be finalized, approve:
 
-1. Local tenant catalog exposure: all database tenants versus active/publicly selectable tenants.
+1. Local tenant catalog visibility (G-01 / HTTP-02) is approved; implementation must satisfy the active/selectable current-product policy and CAT-001 through CAT-011.
 2. Local selected-tenant context is established before Auth and membership is verified by Auth.
 3. JWT algorithm, key type/storage, rotation overlap, lifetime, and clock skew.
 4. Exact provider credential formats and provider-specific configuration.
