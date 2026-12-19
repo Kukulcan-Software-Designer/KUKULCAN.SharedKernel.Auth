@@ -178,6 +178,58 @@ public sealed class HumanIdentityClaimsParserTests
     }
 
     [Test]
+    public void Parse_must_reject_well_formed_claims_from_an_unauthenticated_identity()
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim("sub", UserId.ToString("D")),
+            new Claim("tenant_id", TenantId.ToString("D"))
+        ]));
+
+        HumanIdentityClaimsParser.TryParse(principal, out var identity).Should().BeFalse();
+        identity.Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_must_not_combine_authenticated_and_unauthenticated_identity_claims()
+    {
+        var principal = new ClaimsPrincipal(
+        [
+            new ClaimsIdentity(
+                [new Claim("sub", UserId.ToString("D"))],
+                authenticationType: "Bearer"),
+            new ClaimsIdentity(
+                [new Claim("tenant_id", TenantId.ToString("D"))])
+        ]);
+
+        HumanIdentityClaimsParser.TryParse(principal, out var identity).Should().BeFalse();
+        identity.Should().BeNull();
+    }
+
+    [Test]
+    public void Parse_must_reject_multiple_authenticated_identities()
+    {
+        var principal = new ClaimsPrincipal(
+        [
+            new ClaimsIdentity(
+                [
+                    new Claim("sub", UserId.ToString("D")),
+                    new Claim("tenant_id", TenantId.ToString("D"))
+                ],
+                authenticationType: "Bearer"),
+            new ClaimsIdentity(
+                [
+                    new Claim("sub", ConflictingUserId.ToString("D")),
+                    new Claim("tenant_id", ConflictingTenantId.ToString("D"))
+                ],
+                authenticationType: "Bearer")
+        ]);
+
+        HumanIdentityClaimsParser.TryParse(principal, out var identity).Should().BeFalse();
+        identity.Should().BeNull();
+    }
+
+    [Test]
     public void Parse_must_reject_a_null_principal()
     {
         HumanIdentityClaimsParser.TryParse(null, out var identity).Should().BeFalse();

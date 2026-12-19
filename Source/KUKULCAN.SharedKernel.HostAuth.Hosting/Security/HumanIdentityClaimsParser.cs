@@ -37,9 +37,19 @@ public static class HumanIdentityClaimsParser
     {
         identity = null;
 
-        if (principal is null
-            || !TryGetSingleCanonicalGuid(principal, SubjectClaimType, out var userId)
-            || !TryGetSingleCanonicalGuid(principal, TenantIdClaimType, out var tenantId))
+        if (principal is null)
+        {
+            return false;
+        }
+
+        var authenticatedIdentities = principal.Identities
+            .Where(identity => identity.IsAuthenticated)
+            .Take(2)
+            .ToArray();
+
+        if (authenticatedIdentities.Length != 1
+            || !TryGetSingleCanonicalGuid(authenticatedIdentities[0], SubjectClaimType, out var userId)
+            || !TryGetSingleCanonicalGuid(authenticatedIdentities[0], TenantIdClaimType, out var tenantId))
         {
             return false;
         }
@@ -49,13 +59,13 @@ public static class HumanIdentityClaimsParser
     }
 
     private static bool TryGetSingleCanonicalGuid(
-        ClaimsPrincipal principal,
+        ClaimsIdentity identity,
         string claimType,
         out Guid identifier)
     {
         identifier = Guid.Empty;
 
-        var claims = principal.Claims
+        var claims = identity.Claims
             .Where(claim => string.Equals(claim.Type, claimType, StringComparison.Ordinal))
             .Take(2)
             .ToArray();

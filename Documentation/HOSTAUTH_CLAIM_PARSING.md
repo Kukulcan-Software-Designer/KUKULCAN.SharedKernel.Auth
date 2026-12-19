@@ -7,15 +7,15 @@
 ## Required claims
 
 | Claim | Cardinality | Required value |
-| --- | --- | --- |
+| ------------| ------------ | ---------------------------------------------------------------------- |
 | `sub` | Exactly one | Non-empty Auth `UserId`, canonical lowercase GUID in `D` format. |
 | `tenant_id` | Exactly one | Non-empty selected `TenantId`, canonical lowercase GUID in `D` format. |
 
-The parser rejects a missing claim, more than one occurrence (including repeated identical values), malformed GUID text, non-canonical representations, and `Guid.Empty`. Claim cardinality is evaluated across all identities in the supplied `ClaimsPrincipal`; splitting claims across identities does not bypass duplicate detection.
+The parser requires exactly one authenticated identity in the supplied `ClaimsPrincipal`. It rejects a missing claim, more than one occurrence in that authenticated identity (including repeated identical values), malformed GUID text, non-canonical representations, and `Guid.Empty`. Claims from unauthenticated identities are never combined with the authenticated identity to complete or override the trusted identity. Multiple authenticated identities are rejected as ambiguous.
 
 ## Trust boundaries
 
-- `HumanIdentityClaimsParser` reads only the exact `sub` and `tenant_id` claim types.
+- `HumanIdentityClaimsParser` requires exactly one authenticated `ClaimsIdentity` and reads only its exact `sub` and `tenant_id` claim types.
 - Client-supplied `actor_type`, `actor_id`, role, and permission claims are not parsed or used to construct the result.
 - The parsed HumanIdentityClaims.ActorId is a derived property equal to UserId; therefore ActorId = UserId remains the only supported HUMAN mapping. A client-supplied actor_id can never override this value.
 - This parser does not validate JWT signatures, issuer, audience, lifetime, algorithm, or persisted Auth state. Those checks remain separate host/token-validation and Auth authorization responsibilities.
