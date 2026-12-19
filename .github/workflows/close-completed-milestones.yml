@@ -1,0 +1,30 @@
+name: Close completed milestones
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: write
+
+# Serialize closures for the same milestone. A later queued close event re-checks
+# the current GitHub state, so superseded pending events do not lose the final check.
+concurrency:
+  group: close-milestone-${{ github.event.issue.milestone.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  close-milestone:
+    if: github.event.issue.milestone != null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Close milestone when no open issues remain
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_MILESTONE_NUMBER: ${{ github.event.issue.milestone.number }}
+        run: bash .github/scripts/close-completed-milestone.sh
